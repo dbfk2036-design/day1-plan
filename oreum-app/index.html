@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>오름 소개팅</title>
+<meta name="claude:search" content="제주 여행객에게 취향에 맞는 덜 알려진 오름을 추천하는 웹앱이다. 체력, 시간, 풍경, 이동 방법 등 일곱 가지 질문에 답하면 AI가 오름을 골라 추천 이유, 주차장 안내, 비슷한 유명 오름과의 비교를 보여준다. 초록 언덕과 억새가 그려진 화면에 카드 형식 질문이 이어지는 소개팅 테스트 같은 앱이다.">
+<meta name="theme-color" content="#2f6b3a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="오름 소개팅">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f6f8f1,#0f1913);--ink:light-dark(#18261c,#e8efe6);--soft:light-dark(#4b5a4f,#a9b8ac);
+--grass:light-dark(#2f6b3a,#4f9a5b);--grass2:light-dark(#3f8a49,#2f6b3a);--shade:light-dark(#24552e,#1f4527);
+--gold:light-dark(#d99a1e,#e8b24a);--rock:light-dark(#2c312e,#c9d2cb);--card:light-dark(#ffffff,#16241b);
+--line:light-dark(#d9e2d6,#2a3b2f);--sky1:light-dark(#bfe1ec,#0d2233);--sky2:light-dark(#fbf3d9,#25384a);
+--sea:light-dark(#6db2c6,#1f4d63);--far:light-dark(#9cc5a0,#244232);--sun:light-dark(#f2b33a,#f3e3b0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Gowun Dodum",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:"Do Hyeon","Gowun Dodum",sans-serif;font-weight:400;line-height:1.08;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.wrap{max-width:720px;margin:0 auto;padding:0 max(16px,4vw)}
+.scene{display:block;width:100%;height:min(46vh,380px)}
+.view{display:none}.view.on{display:block}
+.hero{background:var(--grass);color:#fff}
+.hero .wrap{padding-block:28px 40px}
+.hero h1{font-size:clamp(40px,8vw,56px)}
+.hero p{margin:10px 0 24px;font-size:18px;max-width:30em;color:#eef6ec}
+.cta{background:var(--gold);color:#1d1606;border:0;border-radius:14px;padding:14px 28px;font-size:19px;min-height:52px;font-family:"Do Hyeon",sans-serif}
+.cta:hover{filter:brightness(1.06)}
+.ghost{background:transparent;border:2px solid var(--line);border-radius:14px;padding:12px 20px;min-height:48px}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding-block:28px}
+.facts div{border-top:3px solid var(--grass);padding-top:8px}
+.facts b{display:block;font-family:"Do Hyeon",sans-serif;font-size:30px;font-weight:400;color:var(--grass)}
+.facts span{font-size:14px;color:var(--soft)}
+.note{font-size:14px;color:var(--soft)}
+/* quiz */
+.top{display:flex;align-items:center;gap:12px;padding-block:18px}
+.bar{flex:1;height:10px;background:var(--line);border-radius:9px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--gold);transition:width .3s}
+.count{font-size:15px;color:var(--soft)}
+.qcard{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:clamp(20px,5vw,36px);margin-bottom:24px}
+.qcard h2{font-size:clamp(28px,6vw,38px);margin-bottom:22px}
+.opts{display:grid;gap:12px}
+.opt{text-align:left;background:var(--bg);border:2px solid var(--line);border-radius:16px;padding:16px 18px;min-height:56px;font-size:18px}
+.opt:hover,.opt.sel{border-color:var(--grass);background:color-mix(in srgb,var(--grass) 12%,var(--bg))}
+.back{background:none;border:0;color:var(--soft);padding:10px 0;min-height:44px}
+/* loading */
+.load{text-align:center;padding-block:60px}
+.load .big{font-size:32px;margin-top:12px}
+.dots i{display:inline-block;width:12px;height:12px;margin:0 5px;border-radius:50%;background:var(--grass);animation:b 1s infinite alternate}
+.dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}
+@keyframes b{to{transform:translateY(-10px);opacity:.4}}
+/* result */
+.rhead{background:var(--grass);color:#fff}
+.rhead .wrap{padding-block:26px 30px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center}
+.rhead small{font-size:16px;color:#e4f1e2}
+.rhead h2{font-size:clamp(38px,9vw,58px);margin-top:4px}
+.ring{width:108px;height:108px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--gold) calc(var(--p)*1%),rgba(255,255,255,.22) 0)}
+.ring div{width:84px;height:84px;border-radius:50%;background:var(--grass);display:grid;place-items:center;text-align:center;line-height:1.1}
+.ring b{font-family:"Do Hyeon",sans-serif;font-weight:400;font-size:30px}.ring span{font-size:12px}
+.sec{padding-block:22px;border-bottom:1px solid var(--line)}
+.sec h3{font-size:24px;margin-bottom:10px}
+.why{font-size:19px}
+.by{font-size:13px;color:var(--soft);margin-top:6px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.grid div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.grid span{display:block;font-size:13px;color:var(--soft)}.grid b{font-weight:400;font-size:17px}
+.park{background:var(--card);border:2px solid var(--grass);border-radius:18px;padding:16px 18px}
+.park .st{font-family:"Do Hyeon",sans-serif;font-size:24px;color:var(--grass)}
+.park .st.warn{color:var(--gold)}
+.park ul{margin:8px 0 12px;padding-left:20px}
+.map{display:inline-flex;align-items:center;min-height:46px;padding:10px 18px;border-radius:12px;background:var(--grass);color:#fff;text-decoration:none}
+.maps{display:flex;flex-wrap:wrap;gap:10px}
+.map.alt2{background:transparent;color:var(--grass);border:2px solid var(--grass)}
+.vs{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center}
+.vs div{border-radius:16px;padding:14px;text-align:center}
+.vs .a{background:var(--line)}.vs .b{background:color-mix(in srgb,var(--gold) 28%,var(--card))}
+.vs small{display:block;font-size:13px;color:var(--soft)}.vs b{font-family:"Do Hyeon",sans-serif;font-weight:400;font-size:24px}
+.vs i{font-style:normal;font-size:26px;color:var(--gold)}
+.alt{display:grid;gap:10px}
+.alt button{display:flex;justify-content:space-between;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px;min-height:52px;text-align:left}
+.alt b{font-weight:400}.alt span{color:var(--soft)}
+.src{font-size:13px;color:var(--soft)}.src a{color:inherit}
+.plinks{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
+.plinks a{display:inline-flex;align-items:center;min-height:46px;padding:10px 18px;border-radius:12px;border:2px solid var(--grass);color:var(--grass);text-decoration:none}
+.plinks a.main{background:var(--grass);color:#fff}
+.acts{display:flex;flex-wrap:wrap;gap:12px;padding-block:24px 40px}
+/* share */
+.shareimg{width:100%;max-width:420px;border-radius:18px;display:block;margin:18px auto;border:1px solid var(--line)}
+.msg{min-height:1.6em;font-size:15px;color:var(--grass);text-align:center}
+.foot{padding-block:26px 40px;font-size:14px;color:var(--soft)}
+@media(max-width:520px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.facts b{font-size:24px}.ring{width:92px;height:92px}.ring div{width:72px;height:72px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--sky1)"/><stop offset="1" stop-color="var(--sky2)"/></linearGradient>
+<linearGradient id="hill" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="var(--grass2)"/><stop offset="1" stop-color="var(--grass)"/></linearGradient>
+<symbol id="land" viewBox="0 0 800 420" preserveAspectRatio="xMidYMax slice">
+<rect width="800" height="420" fill="url(#sky)"/>
+<circle cx="610" cy="96" r="38" fill="var(--sun)"/>
+<rect y="268" width="800" height="40" fill="var(--sea)"/>
+<path d="M-20 300 Q90 222 210 300 Z" fill="var(--far)"/>
+<path d="M520 300 Q640 210 790 300 Z" fill="var(--far)"/>
+<path d="M60 420 C190 300 290 196 400 192 C510 196 610 300 740 420 Z" fill="url(#hill)"/>
+<path d="M400 192 C510 196 610 300 740 420 L470 420 C470 330 440 250 400 192 Z" fill="var(--shade)" opacity=".55"/>
+<path d="M336 206 Q400 236 464 206" fill="none" stroke="var(--shade)" stroke-width="7" stroke-linecap="round"/>
+<path d="M330 204 Q400 186 470 204" fill="none" stroke="#ffffff" stroke-opacity=".35" stroke-width="3" stroke-linecap="round"/>
+<path d="M262 420 C300 380 360 370 330 330 C300 290 380 280 360 240" fill="none" stroke="#f3e7c4" stroke-width="5" stroke-dasharray="2 12" stroke-linecap="round"/>
+<path d="M0 420 L0 372 C120 352 260 380 400 368 C560 354 680 380 800 362 L800 420 Z" fill="var(--grass2)"/>
+<g id="reeds"></g>
+</symbol>
+</defs>
+</svg>
+
+<!-- 시작 -->
+<main id="v-start" class="view on">
+  <section class="hero">
+    <svg class="scene" role="img" aria-label="억새가 핀 초록 오름과 바다, 해가 뜬 제주 풍경"><use href="#land"/></svg>
+    <div class="wrap">
+      <h1>오름 소개팅</h1>
+      <p>질문 7개에 답하면, 붐비는 유명 오름 대신 나와 딱 맞는 숨은 오름을 이어 드려요.</p>
+      <button class="cta" id="go">내 오름 만나러 가기</button>
+    </div>
+  </section>
+  <div class="wrap">
+    <div class="facts">
+      <div><b>368개</b><span>제주의 오름</span></div>
+      <div><b>65.7%</b><span>관광객 차량이 몰린 상위 5개 오름 비율 (2025년 분석)</span></div>
+      <div><b id="n-oreum">3곳</b><span>지금 소개해 드릴 수 있는 숨은 오름</span></div>
+    </div>
+    <p class="note">상위 5개 오름 비율은 제주관광빅데이터플랫폼 차량 도착 자료를 분석한 개인 프로젝트 기준이에요. 폰 브라우저 메뉴에서 '홈 화면에 추가'를 누르면 앱처럼 쓸 수 있어요.</p>
+  </div>
+</main>
+
+<!-- 질문 -->
+<main id="v-quiz" class="view">
+  <div class="wrap">
+    <div class="top"><div class="bar"><i id="bar"></i></div><span class="count" id="count"></span></div>
+    <div class="qcard"><h2 id="qt"></h2><div class="opts" id="opts"></div></div>
+    <button class="back" id="back">← 이전 질문</button>
+  </div>
+</main>
+
+<!-- 기다리기 -->
+<main id="v-load" class="view">
+  <div class="wrap load">
+    <div class="dots"><i></i><i></i><i></i></div>
+    <p class="big">당신의 오름을 찾는 중…</p>
+    <p class="note">답변과 오름 정보를 비교하고 있어요.</p>
+  </div>
+</main>
+
+<!-- 결과 -->
+<main id="v-result" class="view">
+  <section class="rhead"><div class="wrap">
+    <div><small>당신의 오름은</small><h2 id="r-name"></h2><small id="r-area"></small></div>
+    <div class="ring" id="r-ring"><div><b id="r-rate"></b><span>잘 맞아요</span></div></div>
+  </div></section>
+  <div class="wrap">
+    <div class="sec"><h3>이렇게 잘 맞아요</h3><p class="why" id="r-why"></p><p class="by" id="r-by"></p></div>
+    <div class="sec"><h3>오름 소개</h3><div class="grid" id="r-grid"></div><p id="r-story"></p></div>
+    <div class="sec"><h3>주차장 안내</h3><div class="park" id="r-park"></div></div>
+    <div class="sec" id="r-vs-sec"><h3>유명 오름 대신 여기</h3><div class="vs" id="r-vs"></div><p id="r-vswhy" class="note"></p></div>
+    <div class="sec"><h3>가기 전에 알아 두세요</h3><p id="r-caution"></p><p class="src" id="r-src"></p></div>
+    <div class="sec"><h3>이런 오름도 잘 맞아요</h3><div class="alt" id="r-alt"></div></div>
+    <div class="sec"><h3>오름 사진 보기</h3><p class="note">사진은 앱에 넣지 않고, 사진이 있는 페이지로 연결해요.</p><div class="plinks" id="r-photo"></div><p class="src" id="r-pcredit"></p></div>
+    <div class="acts"><button class="cta" id="mk">공유 카드 만들기</button><button class="ghost" id="again">다시 매칭하기</button></div>
+  </div>
+</main>
+
+<!-- 공유 -->
+<main id="v-share" class="view">
+  <div class="wrap">
+    <div class="top"><button class="back" id="s-back">← 결과로 돌아가기</button></div>
+    <h2 class="big" style="font-size:34px">공유 카드</h2>
+    <img class="shareimg" id="s-img" alt="오름 소개팅 결과 카드">
+    <div class="acts" style="justify-content:center;padding-bottom:8px">
+      <button class="cta" id="s-save">이미지 저장</button>
+      <button class="ghost" id="s-copy">결과 글 복사</button>
+    </div>
+    <p class="msg" id="s-msg" role="status"></p>
+  </div>
+</main>
+
+<footer class="wrap foot">오름 정보는 여행 사이트와 기사를 모아 정리했어요. 출입 통제, 주차장 상황은 바뀔 수 있으니 출발 전에 비짓제주와 지도 앱으로 한 번 더 확인하세요.</footer>
+
+<script>
+{
+/* ── 오름 정보 ── */
+const DATA = [
+{name:"따라비오름",ll:[33.3881900,126.7524586],area:"서귀포시 표선면 가시리",region:["서귀포시","동쪽"],height:"342m",topMin:35,level:2,views:["억새","분화구","초원"],times:["낮"],
+ parking:{has:"있음",info:"입구에 무료 주차장이 있어요",walk:"확인 필요",fee:"무료"},bus:"",crowd:"보통 (가을 억새철엔 붐벼요)",
+ story:"가을 억새 명소로 '오름의 여왕'이라고도 불려요. 정상에 분화구가 3개 있어요.",like:"새별오름",likeWhy:"둘 다 능선 가득 억새가 피는 초원 오름이지만, 따라비오름이 덜 붐벼요.",
+ caution:"화장실 같은 편의시설이 없다는 기사가 있어요. 탐방로에 경사가 있어요.",src:["https://www.gqkorea.co.kr/?p=363053","https://m.seoul.co.kr/news/2010/01/07/20100107017003","https://www.telltrip.com/domestic-travel/jeju-tarabi-oreum-autumn-silver-grass/"]},
+{name:"큰사슴이오름",ll:[33.3995242,126.7291545],area:"서귀포시 표선면 가시리 (대록산)",region:["서귀포시","동쪽"],height:"주변보다 125m 높음",topMin:30,level:2,views:["억새","분화구","초원"],times:["낮"],
+ parking:{has:"있음",info:"유채꽃프라자 무료 주차장을 이용해요",walk:"확인 필요",fee:"무료"},bus:"",crowd:"적음",
+ story:"둥그스름한 능선이 사슴을 닮아 붙은 이름이에요. 따라비오름과 함께 가을 억새 오름으로 꼽혀요.",like:"새별오름",likeWhy:"넓은 억새 들판이 펼쳐지는 풍경이 닮았어요.",
+ caution:"일부 입산 통제 구역이 있어요. 서귀포시청 공원녹지과(064-760-3395)에 확인하세요.",src:["https://www.ktriptips.com/kor/tourspot/2767695","https://www.gqkorea.co.kr/?p=363053"]},
+{name:"영주산",ll:[33.4046235,126.7962598],area:"서귀포시 표선면 성읍리",region:["서귀포시","동쪽"],height:"326m",topMin:40,level:2,views:["초원"],times:["낮"],
+ parking:{has:"있음",info:"탐방로 입구에 주차 공간이 있어요. 성읍마을에서 수산리 쪽으로 나가 천미천을 건너고, 알프스승마장 입구 삼거리에서 북쪽으로 약 620m 가면 나와요. 성읍민속마을 주차장과는 다른 곳이에요.",walk:"주차 공간에서 탐방로 입구 바로",fee:"무료"},bus:"성읍민속마을 근처예요 (노선은 확인 필요)",crowd:"적음",
+ story:"신선이 살았다는 이야기에서 이름이 붙었어요. 성읍민속마을 바로 북쪽에 있어요.",like:"다랑쉬오름",likeWhy:"긴 계단을 올라 동쪽 들판을 넓게 내려다보는 점이 닮았어요.",
+ caution:"'천국의 계단'이라 불리는 긴 계단이 있어요. 문의: 표선면사무소 064-760-4413",src:["https://www.seogwipo.co.kr/news/articleView.html?idxno=209833","https://www.ktriptips.com/kor/tourspot/2704351","https://www.jnuri.net/mobile/article.html?no=46054"]},
+{name:"아끈다랑쉬오름",ll:[33.4746453,126.8314944],area:"제주시 구좌읍 세화리",region:["제주시","동쪽"],height:"198m",topMin:10,level:1,views:["분화구","억새","초원"],times:["일출","낮"],
+ parking:{has:"있음",info:"무료로 차를 세울 수 있어요",walk:"다랑쉬오름에서 걸어서 약 5분",fee:"무료"},bus:"",crowd:"적음",
+ story:"정상에 둘레 약 600m의 둥근 분화구가 있고, 분화구를 한 바퀴 도는 길이 나 있어요.",like:"다랑쉬오름",likeWhy:"다랑쉬오름 바로 옆이라 분화구 풍경은 닮았고, 10분이면 올라요.",
+ caution:"개인 땅이라 출입이 막힐 수 있고, 안전사고 책임을 지지 않는다는 안내판이 있어요.",src:["https://www.ktriptips.com/kor/tourspot/2740133"]},
+{name:"지미봉",ll:[33.4992653,126.9023646],area:"제주시 구좌읍 종달리",region:["제주시","동쪽"],height:"165m",topMin:20,level:2,views:["바다","초원"],times:["일출"],
+ parking:{has:"있음",info:"종달리 마을 쪽 오름 입구에 넓은 주차장이 있어요. 공중화장실과 전기차 충전소도 있어요.",walk:"주차장에서 오름 입구 바로 (정상까지 약 410m)",fee:"무료"},bus:"",crowd:"적음",
+ story:"정상에서 성산일출봉과 우도가 정면으로 보이는 일출 명소예요. 제주섬의 꼬리(땅끝)라는 뜻의 이름이에요.",like:"성산일출봉",likeWhy:"성산일출봉과 우도를 한 장면에 담을 수 있어요.",
+ caution:"짧지만 아주 가파른 구간이 있어요. 운동화를 신으세요.",src:["https://www.newsje.com/news/articleView.html?idxno=112614","https://www.elecvery.com/ko/map/place/1854D40FD80D12AB7B10806D14ACD62A","https://m.seoul.co.kr/news/newsView.php?id=20231027500236","https://www.visitjeju.net/u/6qy"]},
+{name:"동거문오름",ll:[33.4488981,126.8035498],area:"제주시 구좌읍 종달리",region:["제주시","동쪽"],height:"340m",topMin:10,level:2,views:["분화구","초원"],times:["낮"],
+ parking:{has:"근처",info:"전용 주차장은 없어요. 걸어서 가면 백약이오름 주차장에 세우고, 길(1124번 도로) 건너 '동검은이오름 등산로 입구'로 들어가요. 차로 더 가까이 가려면 꼭 높은오름 쪽 길로 들어가세요. 백약이오름 쪽 샛길은 차가 못 들어가요.",walk:"백약이오름 주차장에서 등산로 입구까지 길 건너 바로",fee:"무료"},bus:"",crowd:"적음",
+ story:"봉우리와 분화구가 여러 개라 거미집 같다고 '거미오름'이라고도 불려요.",like:"용눈이오름",likeWhy:"봉우리와 분화구가 여럿인 동쪽 초원 풍경이 닮았어요.",
+ caution:"화장실이 없어요. 바로 옆 문석이오름은 출입 금지예요. 지금 개방하는지 꼭 확인하세요.",src:["https://ch.yes24.com/Article/Details/39101","https://www.ktriptips.com/kor/tourspot/1890177","https://lady.khan.co.kr/finance/article/7544"]},
+{name:"궷물오름",ll:[33.3969760,126.4059540],area:"제주시 애월읍 유수암리",region:["제주시","서쪽"],height:"597m (주차장이 높은 곳이라 실제로 오르는 높이는 낮아요)",topMin:20,level:1,views:["숲","초원"],times:["낮"],
+ parking:{has:"있음",info:"주차장에서 바로 출발해요",walk:"주차장 바로 앞",fee:"무료"},bus:"",crowd:"적음",
+ story:"땅속 바위굴(궤)에서 샘물이 솟아 '궷물'이라 불려요. 옛 목장 급수장과 목동 막사가 남아 있어요.",like:"금오름",likeWhy:"서쪽 중산간에서 짧게 올라 초원과 한라산을 보는 점이 닮았어요.",
+ caution:"뱀이 나올 수 있어요. 노꼬메오름 쪽 갈림길은 표지판이 부족해요.",src:["https://www.tel-co.net/travel/spot/801","https://view.nate.com/travel/view/47156/","https://m.seoul.co.kr/news/2023/04/28/20230428500077"]},
+{name:"바리메오름",ll:[33.3771547,126.3880413],area:"제주시 애월읍 어음리",region:["제주시","서쪽"],height:"763m",topMin:60,level:3,views:["분화구","숲","초원"],times:["낮"],
+ parking:{has:"있음",info:"넓은 무료 주차장이 있다는 후기가 있어요",walk:"확인 필요",fee:"무료"},bus:"",crowd:"적음",
+ story:"분화구 모양이 밥그릇(바리)을 닮아 붙은 이름이에요.",like:"금오름",likeWhy:"서쪽 중산간에서 정상 분화구 둘레를 도는 점이 닮았어요.",
+ caution:"능선은 등산화를 권해요. 사진 명소로 알려진 초지는 개인 땅이라 들어가면 안 돼요.",src:["https://www.ktriptips.com/kor/tourspot/2765227","https://www.kukinews.com/article/view/kuk202006190087"]},
+{name:"저지오름",ll:[33.3329288,126.2509465],area:"제주시 한경면 저지리",region:["제주시","서쪽"],height:"239m",topMin:30,level:1,views:["숲","분화구"],times:["낮"],
+ parking:{has:"있음",info:"오름 북서쪽 '공동묘지 주차장'에 세우면 돼요. 네이버 지도에는 '저지오름입구'로 나와요. 주차장 옆에 화장실이 있고, 저지오름 둘레길 입구가 바로 옆(약 45m)이에요. 마을 쪽(동쪽) 야외생태학습장 근처에도 화장실이 있어요.",walk:"주차장에서 둘레길 입구까지 약 45m (정상까지 걸어서 약 20분)",fee:"무료"},bus:"제주올레 13코스 끝, 14-1코스 시작점이에요 (노선은 확인 필요)",crowd:"적음",
+ story:"옛 이름은 '닥몰오름'이에요. 숲이 우거진 길을 따라 깔때기 모양 분화구까지 올라요.",like:"금오름",likeWhy:"서쪽에 있고 정상에 분화구가 있는 점이 닮았어요.",
+ caution:"분화구 안쪽은 숲이 우거져 들어가기 어려워요. 화장실이 있어요.",src:["https://m.seoul.co.kr/news/2024/03/15/20240315500204","https://www.visitjeju.net/u/77Q"]},
+{name:"정물오름",ll:[33.3384742,126.3295604],area:"제주시 한림읍 금악리",region:["제주시","서쪽"],height:"466m",topMin:10,level:2,views:["억새","초원"],times:["일몰"],
+ parking:{has:"있음",info:"주차장 앞 정물샘 옆에서 탐방로가 시작돼요",walk:"주차장 바로 앞",fee:"확인 필요"},bus:"이시돌목장 정류장에서 걸어서 약 10분",crowd:"적음",
+ story:"오름 아래 쌍둥이 샘 '정물샘'에서 이름이 왔어요.",like:"금오름",likeWhy:"바로 옆 금오름처럼 억새와 노을이 예쁘지만 덜 붐벼요.",
+ caution:"완만한 길과 가파른 계단 길이 있어요. 출입 통제 여부는 제주시 관광정보센터(064-740-6000)에 확인하세요.",src:["https://www.newsje.com/news/articleView.html?idxno=111575","https://www.seoul.co.kr/news/newsView.php?id=20231208500257","https://www.ktriptips.com/kor/tourspot/1926379"]}
+];
+
+const Q = [
+{id:"fit",t:"오늘 체력은 어떤가요?",o:[["1","가볍게 산책"],["2","적당히 땀 흘리기"],["3","제대로 오르기"]]},
+{id:"time",t:"오름에 쓸 수 있는 시간은?",o:[["30","30분 이내"],["60","1시간"],["120","2시간 이상"]]},
+{id:"with",t:"누구와 함께 가나요?",o:[["혼자","혼자"],["연인","연인"],["친구","친구"],["가족","아이와 가족"]]},
+{id:"view",t:"가장 보고 싶은 풍경은?",o:[["바다","바다"],["분화구","분화구"],["억새","억새와 초원"],["숲","숲"]]},
+{id:"when",t:"언제 가고 싶나요?",o:[["일출","일출"],["낮","낮"],["일몰","일몰"]]},
+{id:"move",t:"어떻게 이동하나요?",o:[["차","렌터카"],["버스","버스나 택시"]]},
+{id:"area",t:"지금 어느 쪽에 있나요?",o:[["제주시","제주시"],["서귀포시","서귀포시"],["동쪽","동쪽"],["서쪽","서쪽"]]}
+];
+const LV = ["","쉬움","보통","어려움"];
+/* 위키미디어 공용 사진 페이지 (누구나 쓸 수 있는 사진, 찍은 사람과 라이선스 표시) */
+const PHOTOS = {
+"따라비오름":{url:"https://commons.wikimedia.org/wiki/File:%EB%94%B0%EB%9D%BC%EB%B9%84%EC%98%A4%EB%A6%84_01.jpg",by:"KIMJUNGWOOK",lic:"CC BY-SA 4.0"},
+"영주산":{url:"https://commons.wikimedia.org/wiki/File:%EC%98%81%EC%A3%BC%EC%82%B0(%EC%98%81%EB%AA%A8%EB%A3%A8).jpg",by:"위키미디어 공용 게시자",lic:"CC BY 4.0"},
+"아끈다랑쉬오름":{url:"https://commons.wikimedia.org/wiki/File:%EB%8B%A4%EB%9E%91%EC%89%AC%EC%98%A4%EB%A6%84%EC%97%90%EC%84%9C_%EB%B0%94%EB%9D%BC%EB%B3%B8_%EC%95%84%EB%81%88%EB%8B%A4%EB%9E%91%EC%89%AC%EC%98%A4%EB%A6%84.JPG",by:"Commekiss",lic:"CC BY-SA 4.0"},
+"동거문오름":{url:"https://commons.wikimedia.org/wiki/File:%EC%A0%9C%EC%A3%BC_%EB%8F%99%EA%B1%B0%EB%AC%B8%EC%98%A4%EB%A6%84.jpg",by:"SEUNGMIN WOO",lic:"CC BY-SA 3.0"},
+"궷물오름":{url:"https://commons.wikimedia.org/wiki/File:Gwenmul_Oreum_01.jpg",by:"Grapesurgeon",lic:"CC BY-SA 4.0"},
+"저지오름":{url:"https://commons.wikimedia.org/wiki/File:Jeoji_Oreum_01.jpg",by:"Grapesurgeon",lic:"CC BY-SA 4.0"},
+"정물오름":{url:"https://commons.wikimedia.org/wiki/File:Jeongmul_Oreum_01.jpg",by:"Grapesurgeon",lic:"CC BY-SA 4.0"}
+};
+/* 검색어를 주소 경로에 넣어서, 누르면 바로 그 오름이 열리게 해요 */
+const gmapPhotos = o => "https://www.google.com/maps/search/" + encodeURIComponent("제주 " + o.name) + (o.ll ? `/@${o.ll[0]},${o.ll[1]},15z` : "");
+/* 네이버 지도에 등록된 장소 이름(예: "바리메오름 주차장")으로 바로 찾아요 */
+/* 네이버에 다른 이름으로 올라 있는 오름 (photo: 사진 검색어, park: 주차장 검색어) */
+const NV = {"큰사슴이오름":{photo:"대록산",park:"유채꽃프라자"},"동거문오름":{park:"백약이오름 주차장"},"지미봉":{park:"지미봉주차장"},"저지오름":{park:"저지오름입구"}};
+const nq = name => (NV[name] && NV[name].photo) || name;
+const nmapPhotos = o => "https://map.naver.com/p/search/" + encodeURIComponent(nq(o.name));
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const label = (qid, v) => (Q.find(q => q.id === qid).o.find(o => o[0] === v) || [, v])[1];
+/* 좌표로 바로 위치를 보여 주는 지도 링크 (좌표는 OpenStreetMap 기준) */
+const kakaoAt = (o, mode) => o.ll ? `https://map.kakao.com/link/${mode}/${encodeURIComponent(o.name)},${o.ll[0]},${o.ll[1]}` : "https://map.kakao.com/?q=" + encodeURIComponent(o.name);
+const naverMap = name => "https://map.naver.com/p/search/" + encodeURIComponent((NV[name] && NV[name].park) || name + " 주차장");
+
+/* 억새 그리기 */
+(() => {
+  const g = $("reeds"); let s = "";
+  for (let i = 0; i < 46; i++) {
+    const x = 8 + i * 17.3 + (i % 3) * 4, h = 26 + (i * 37 % 22), lean = (i % 2 ? 1 : -1) * (6 + i % 5);
+    s += `<path d="M${x} 420 Q${x + lean / 2} ${404 - h / 2} ${x + lean} ${400 - h}" stroke="var(--gold)" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
+    s += `<ellipse cx="${x + lean}" cy="${400 - h}" rx="3.2" ry="8" fill="var(--gold)" opacity=".85" transform="rotate(${lean * 2} ${x + lean} ${400 - h})"/>`;
+  }
+  g.innerHTML = s;
+})();
+$("n-oreum").textContent = DATA.length + "곳";
+
+/* 화면 전환 */
+const show = v => { document.querySelectorAll(".view").forEach(e => e.classList.toggle("on", e.id === "v-" + v)); window.scrollTo(0, 0); };
+
+/* 질문 */
+let step = 0, ans = {};
+const drawQ = () => {
+  const q = Q[step];
+  $("qt").textContent = q.t;
+  $("count").textContent = (step + 1) + " / " + Q.length;
+  $("bar").style.width = ((step) / Q.length * 100) + "%";
+  $("opts").innerHTML = q.o.map(o => `<button class="opt${ans[q.id] === o[0] ? " sel" : ""}" data-v="${esc(o[0])}">${esc(o[1])}</button>`).join("");
+  $("back").style.visibility = step ? "visible" : "hidden";
+};
+$("opts").addEventListener("click", e => {
+  const b = e.target.closest(".opt"); if (!b) return;
+  ans[Q[step].id] = b.dataset.v;
+  if (step < Q.length - 1) { step++; drawQ(); } else { $("bar").style.width = "100%"; match(); }
+});
+$("back").addEventListener("click", () => { if (step) { step--; drawQ(); } });
+$("go").addEventListener("click", () => { step = 0; ans = {}; drawQ(); show("quiz"); });
+$("again").addEventListener("click", () => { step = 0; ans = {}; drawQ(); show("quiz"); });
+
+/* 점수 계산 (AI가 없을 때도 동작) */
+const score = o => {
+  let s = 0;
+  const fit = +ans.fit, lim = +ans.time, top = o.topMin || 30;
+  s += (2 - Math.min(2, Math.abs(o.level - fit))) * 10;
+  s += top * 2 <= lim ? 15 : top * 2 <= lim * 1.5 ? 7 : 0;
+  s += ans.with === "가족" && o.level > 1 ? 0 : 10;
+  s += o.views.includes(ans.view) || (ans.view === "억새" && o.views.includes("초원")) ? 25 : 0;
+  s += o.times.includes(ans.when) ? 10 : 0;
+  s += ans.move === "차" ? (o.parking.has === "있음" ? 10 : o.parking.has === "근처" ? 7 : o.parking.has === "확인 필요" ? 4 : 0) : (o.bus ? 10 : 3);
+  s += o.region.includes(ans.area) ? 10 : 0;
+  return s;
+};
+const rateOf = s => Math.min(98, Math.round(55 + s * 0.43));
+const localWhy = o => {
+  const v = label("view", ans.view), top = o.topMin ? `정상까지 약 ${o.topMin}분` : "오르는 시간은 확인이 필요하지만";
+  const p = ans.move === "차" ? (o.parking.has === "있음" ? " 차를 세울 곳도 있어 렌터카로 가기 편해요." : o.parking.has === "근처" ? " 가까운 주차장에 차를 세우고 걸어가면 돼요." : " 다만 주차는 미리 확인해 주세요.") : "";
+  const hit = o.views.includes(ans.view) || (ans.view === "억새" && o.views.includes("초원"));
+  const first = hit ? `${v} 풍경을 좋아하는 당신에게 ${o.name}의 ${o.views.slice(0, 2).join("·")} 풍경이 잘 어울려요.` : `${o.name}은 ${o.views.slice(0, 2).join("·")} 풍경이 매력인 오름이에요.`;
+  return `${first} ${top}이라 ${label("time", ans.time)} 일정에도 무리가 없어요.${p}`;
+};
+
+let res = null;
+const match = async () => {
+  show("load");
+  const ranked = DATA.map(o => ({o, s: score(o)})).sort((a, b) => b.s - a.s);
+  res = {pick: ranked[0].o, rate: rateOf(ranked[0].s), why: localWhy(ranked[0].o), ai: false, alt: ranked.slice(1, 3)};
+  const t0 = Date.now();
+  try {
+    const sample = await Promise.race([claude.use("sample"), new Promise(r => setTimeout(() => r(null), 4000))]);
+    if (sample) {
+      const cands = ranked.slice(0, 5).map(r => r.o);
+      const prompt = `너는 제주 오름을 소개팅처럼 이어 주는 안내자야. 아래 여행객의 답변과 후보 오름 정보를 보고, 가장 잘 맞는 오름 하나를 골라.
+반드시 후보 목록에 있는 이름만 골라. 정보에 없는 사실은 지어내지 마.
+여행객 답변: ${JSON.stringify(Object.fromEntries(Q.map(q => [q.t, label(q.id, ans[q.id])])))}
+후보 오름: ${JSON.stringify(cands.map(o => ({이름:o.name,지역:o.area,정상까지_분:o.topMin,난이도:LV[o.level],풍경:o.views,추천시간대:o.times,주차장:o.parking.has,사람:o.crowd,특징:o.story})))}
+다음 JSON 형식으로만 답해: {"pick":"오름 이름","rate":60~98 사이 정수,"reason":"소개팅 주선자 말투의 존댓말 2~3문장. 답변 중 무엇과 잘 맞는지 구체적으로."}`;
+      const out = await Promise.race([sample.json(prompt, {modelTier: "quick"}), new Promise((_, j) => setTimeout(() => j(new Error("timeout")), 25000))]);
+      const pick = DATA.find(o => o.name === out?.pick);
+      if (pick && typeof out.reason === "string") {
+        const r = Math.max(60, Math.min(98, parseInt(out.rate, 10) || rateOf(score(pick))));
+        res = {pick, rate: r, why: out.reason.slice(0, 400), ai: true, alt: ranked.filter(x => x.o !== pick).slice(0, 2)};
+      }
+    }
+  } catch (e) { /* AI를 못 쓰면 기본 추천을 보여 줘요 */ }
+  const wait = 1400 - (Date.now() - t0); if (wait > 0) await new Promise(r => setTimeout(r, wait));
+  drawResult(); show("result");
+};
+
+/* 결과 */
+const drawResult = () => {
+  const o = res.pick;
+  $("r-name").textContent = o.name;
+  $("r-area").textContent = o.area;
+  $("r-rate").textContent = res.rate + "%";
+  $("r-ring").style.setProperty("--p", res.rate);
+  $("r-why").textContent = res.why;
+  $("r-by").textContent = res.ai ? "AI가 답변을 보고 쓴 추천 이유예요." : "답변과 오름 정보를 비교한 기본 추천이에요.";
+  const cells = [["높이", o.height], ["정상까지", o.topMin ? `약 ${o.topMin}분` : "확인 필요"], ["난이도", LV[o.level]], ["풍경", o.views.join(", ")], ["추천 시간대", o.times.join(", ")], ["사람", o.crowd]];
+  $("r-grid").innerHTML = cells.map(c => `<div><span>${esc(c[0])}</span><b>${esc(c[1])}</b></div>`).join("");
+  $("r-story").textContent = o.story || "";
+  const p = o.parking, ok = p.has === "있음";
+  $("r-park").innerHTML = `<div class="st${ok ? "" : " warn"}">${ok ? "주차장 있어요" : p.has === "없음" ? "주차장이 없어요" : p.has === "근처" ? "근처 주차장을 이용해요" : "방문 전 확인 필요"}</div>
+    <ul><li>${esc(p.info)}</li><li>입구까지: ${esc(p.walk)}</li><li>요금: ${esc(p.fee)}</li>${o.bus ? `<li>버스: ${esc(o.bus)}</li>` : ""}</ul>
+    <div class="maps"><a class="map" href="${kakaoAt(o, "to")}">카카오맵 길찾기</a><a class="map alt2" href="${kakaoAt(o, "map")}">카카오맵 위치 보기</a><a class="map alt2" href="${naverMap(o.name)}">네이버 지도 주차장</a></div>
+    <p class="note">지도에는 오름 위치가 바로 표시돼요. 주차장은 보통 오름 입구 근처에 있어요.</p>`;
+  if (o.like) {
+    $("r-vs-sec").style.display = "";
+    $("r-vs").innerHTML = `<div class="a"><small>이런 유명 오름이 좋다면</small><b>${esc(o.like)}</b></div><i aria-hidden="true">→</i><div class="b"><small>덜 붐비는 여기</small><b>${esc(o.name)}</b></div>`;
+    $("r-vswhy").textContent = o.likeWhy || "";
+  } else $("r-vs-sec").style.display = "none";
+  $("r-caution").textContent = o.caution || "특별히 알려진 주의 사항은 없어요.";
+  $("r-src").innerHTML = "출처: " + o.src.filter(u => u.startsWith("https://")).map((u, i) => `<a href="${esc(u)}">자료 ${i + 1}</a>`).join(" · ");
+  const ph = PHOTOS[o.name];
+  $("r-photo").innerHTML = (ph ? `<a class="main" href="${esc(ph.url)}">위키미디어에서 ${esc(o.name)} 사진 보기</a>` : "")
+    + `<a href="${gmapPhotos(o)}">구글 지도에서 사진 보기</a><a href="${nmapPhotos(o)}">네이버 지도에서 사진 보기</a>`;
+  $("r-pcredit").textContent = ph ? `위키미디어 사진: ${ph.by} · ${ph.lic}` : "아직 자유롭게 쓸 수 있는 사진을 찾지 못한 오름이에요.";
+  $("r-alt").innerHTML = res.alt.map(a => `<button data-n="${esc(a.o.name)}"><b>${esc(a.o.name)}</b><span>${esc(a.o.area)} · ${rateOf(a.s)}%</span></button>`).join("");
+};
+$("r-alt").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  const o = DATA.find(x => x.name === b.dataset.n); if (!o) return;
+  const prev = res.pick, ranked = DATA.map(x => ({o: x, s: score(x)})).sort((a, b) => b.s - a.s);
+  res = {pick: o, rate: rateOf(score(o)), why: localWhy(o), ai: false, alt: ranked.filter(x => x.o !== o).slice(0, 2)};
+  drawResult(); window.scrollTo(0, 0);
+});
+
+/* 공유 카드 */
+let cardBlob = null;
+const css = v => getComputedStyle(document.body).getPropertyValue(v).trim();
+const wrapText = (ctx, text, x, y, w, lh, max) => {
+  let line = "", n = 0;
+  for (const ch of text) {
+    if (ctx.measureText(line + ch).width > w) {
+      if (++n >= max) { ctx.fillText(line.slice(0, -1) + "…", x, y); return; }
+      ctx.fillText(line, x, y); y += lh; line = ch;
+    } else line += ch;
+  }
+  if (line) ctx.fillText(line, x, y);
+};
+$("mk").addEventListener("click", async () => {
+  try { await document.fonts.ready; } catch (e) {}
+  const c = document.createElement("canvas"); c.width = 1080; c.height = 1350;
+  const x = c.getContext("2d"), o = res.pick;
+  x.fillStyle = "#2f6b3a"; x.fillRect(0, 0, 1080, 1350);
+  x.fillStyle = "#bfe1ec"; x.fillRect(0, 0, 1080, 560);
+  x.fillStyle = "#6db2c6"; x.fillRect(0, 470, 1080, 60);
+  x.fillStyle = "#f2b33a"; x.beginPath(); x.arc(820, 150, 60, 0, 7); x.fill();
+  x.fillStyle = "#3f8a49"; x.beginPath(); x.moveTo(80, 640); x.bezierCurveTo(300, 420, 420, 300, 540, 296); x.bezierCurveTo(660, 300, 780, 420, 1000, 640); x.closePath(); x.fill();
+  x.fillStyle = "#2f6b3a"; x.fillRect(0, 600, 1080, 750);
+  x.fillStyle = "#ffffff"; x.font = '44px "Gowun Dodum", sans-serif'; x.fillText("당신의 오름은", 80, 720);
+  x.font = '130px "Do Hyeon", sans-serif'; x.fillText(o.name, 80, 860);
+  x.fillStyle = "#f2b33a"; x.font = '64px "Do Hyeon", sans-serif'; x.fillText(res.rate + "% 잘 맞아요", 80, 960);
+  x.fillStyle = "#eef6ec"; x.font = '38px "Gowun Dodum", sans-serif'; wrapText(x, res.why, 80, 1050, 920, 50, 5);
+  x.fillStyle = "#cfe3cc"; x.font = '34px "Do Hyeon", sans-serif'; x.fillText("오름 소개팅 · 붐비는 오름 대신 숨은 오름", 80, 1290);
+  const url = c.toDataURL("image/png"); $("s-img").src = url;
+  cardBlob = await new Promise(r => c.toBlob(r, "image/png"));
+  $("s-msg").textContent = ""; show("share");
+});
+$("s-back").addEventListener("click", () => show("result"));
+$("s-copy").addEventListener("click", async () => {
+  const o = res.pick, t = `[오름 소개팅] 나의 오름은 ${o.name} (${res.rate}% 잘 맞아요)\n${res.why}\n주차: ${o.parking.has} · ${o.area}`;
+  try { await navigator.clipboard.writeText(t); $("s-msg").textContent = "결과 글을 복사했어요."; } catch (e) { $("s-msg").textContent = "복사가 막혀 있어요. 화면을 길게 눌러 직접 복사해 주세요."; }
+});
+$("s-save").addEventListener("click", async () => {
+  let dl = null;
+  try { dl = await Promise.race([claude.use("downloads"), new Promise(r => setTimeout(() => r(null), 3000))]); } catch (e) {}
+  if (!dl || !cardBlob) { $("s-msg").textContent = "여기서는 저장할 수 없어요. 이미지를 길게 누르거나 오른쪽 클릭해서 저장해 주세요."; return; }
+  try { await dl.save({filename: `오름소개팅-${res.pick.name}.png`, data: cardBlob}); $("s-msg").textContent = "이미지를 저장했어요."; }
+  catch (e) { $("s-msg").textContent = "저장하지 않았어요. 이미지를 길게 눌러 저장할 수도 있어요."; }
+});
+}
+</script>
+</body>
+</html>

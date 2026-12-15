@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>제주 버스 미리보기</title>
+<meta name="claude:search" content="제주도 버스 시간표를 기준으로 원하는 날짜와 시각의 버스 경로를 미리 찾아보는 여행 계획 앱입니다. 제주 전체 버스정류장을 한글·영어·초성으로 검색해 출발·도착을 고르면 환승과 도보 연결을 포함한 경로, 소요 시간, 막차 시각을 보여주고, 하루 일정과 정류장 시간표, 대학 교내 순환버스도 함께 계산합니다. 한국어, 영어, 중국어, 일본어를 지원하는 대중교통 길찾기 도구입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1417);--ink:light-dark(#15191c,#e6eaed);--mut:light-dark(#596269,#9ba6ae);--line:light-dark(#dce0e3,#2a343b);--card:light-dark(#f4f6f7,#161e23);--sea:light-dark(#d2e8f3,#0c2432);--land:light-dark(#ece5d3,#232e29);--hill:light-dark(#d8ceb4,#33413a);--acc:#ff7a00;--bas:#1b2226}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic","PingFang SC","Hiragino Sans","Microsoft YaHei",sans-serif;overflow-x:clip}
+.band{padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+header{background:var(--bas);color:#fff;padding-block:22px 20px}
+.in{max-width:1240px;margin:0 auto}
+.hd{display:flex;justify-content:space-between;gap:12px;align-items:start;flex-wrap:wrap}
+h1{font-size:clamp(32px,4.4vw,46px);line-height:1.05;margin:0 0 8px;font-weight:700;letter-spacing:-.02em}
+header p{margin:0;color:#c5cdd2;max-width:64ch}
+#lang{width:auto;min-width:130px}
+.day{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px 14px;margin-top:20px;align-items:end}
+.day output{display:block;color:#ffb36b;font-weight:600;padding-bottom:10px}
+.chk{display:flex;gap:8px;align-items:center;min-height:44px;color:#dfe5e8;font-size:15px;cursor:pointer;margin:0}
+.chk input{width:20px;height:20px;accent-color:var(--acc)}
+label{display:block;font-size:14px;color:var(--mut);margin-bottom:4px}
+header label{color:#aeb8bf}
+input,select,button{font:inherit;font-size:16px}
+input,select{height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:0 12px;width:100%}
+header input,header select{background:#262f34;border-color:#3b474e;color:#fff;color-scheme:dark}
+button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 14px;cursor:pointer}
+button:hover{border-color:var(--mut)}
+button.go{background:var(--acc);border-color:var(--acc);color:#1d0e00;font-weight:700;width:100%}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+main{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;padding-block:22px 48px;max-width:1240px;margin:0 auto}
+@media(min-width:980px){main{grid-template-columns:410px minmax(0,1fr)}.right{position:sticky;top:12px;align-self:start}}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:16px}
+.tabs button{padding:0 6px;line-height:1.2}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:12px}
+.one{margin-bottom:12px}
+.ft{display:grid;grid-template-columns:minmax(0,1fr) 48px;gap:8px;align-items:end;margin-bottom:12px}
+.favbox{margin:0 0 14px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.favbox .note{margin:4px 0 0}
+.fh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:4px 0 6px;font-size:14px}
+.fh button{min-height:36px;font-size:13px;font-weight:600;border-color:var(--acc)}
+.fl{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.fc{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg)}
+.fc button{border:0;border-radius:0;min-height:38px;font-size:13px;background:transparent;text-align:left;padding:0 10px}
+.fc .x{padding:0 10px;color:var(--mut);border-left:1px solid var(--line)}
+.qbox{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.qbox button{min-height:38px;font-size:13px;border-radius:999px}
+.qbox button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:10px;overflow:hidden;min-height:44px}
+.seg button{border:0;border-radius:0;min-height:42px;background:transparent;padding:0 6px;line-height:1.2}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.note{font-size:14px;color:var(--mut);margin:10px 0 0}
+.msg{padding:14px;border-radius:10px;background:var(--card);color:var(--mut)}
+h2{font-size:20px;margin:22px 0 10px;line-height:1.2}
+.opts{display:grid;gap:10px}
+.opt{display:block;width:100%;text-align:left;padding:14px;background:var(--bg);border:1px solid var(--line)}
+.opt[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
+.ot{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline}
+.ot b{font-size:20px;letter-spacing:-.01em}
+.ot span{color:var(--mut)}
+.bar{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--line);margin:10px 0}
+.bar i{display:block;height:100%}
+.bar i.w{background:repeating-linear-gradient(135deg,var(--line) 0 4px,transparent 4px 8px)}
+.bar i.f{background:var(--mut);opacity:.45}
+.os{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px;color:var(--mut)}
+.bn{display:inline-block;min-width:38px;text-align:center;padding:1px 8px;border-radius:6px;color:#fff;font-weight:700;font-size:14px;white-space:nowrap}
+.tag{display:inline-block;padding:1px 9px;border-radius:99px;background:color-mix(in srgb,var(--acc) 22%,transparent);color:light-dark(#8a3d00,#ffb36b);font-weight:600;font-size:13px}
+.ko{color:var(--mut);font-weight:400;font-size:.88em}
+.sug{position:absolute;z-index:30;margin:0;padding:4px;list-style:none;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 28px #0004;max-height:360px;overflow:auto}
+.sug li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;cursor:pointer;min-height:44px}
+.sug li[aria-selected=true]{background:var(--card)}
+.sug li div{display:flex;flex-direction:column;line-height:1.3}
+.sug li small{color:var(--mut);font-size:13px}
+.sug .rs{display:flex;gap:3px;flex-wrap:wrap;justify-content:flex-end;max-width:48%}
+.sug .rs .bn{font-size:13px;min-width:30px;padding:0 5px}
+.sug .em{color:var(--mut);cursor:default}
+.mapwrap{position:relative;border-radius:14px;overflow:hidden;background:var(--sea)}
+#map{display:block;width:100%;height:auto}
+.coast{fill:var(--land);stroke:light-dark(#c9bd9c,#3a4a42);stroke-width:2}
+.hill{fill:var(--hill);opacity:.55}
+.rt{fill:none;stroke:light-dark(#9a8f73,#5c6b63);stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round;opacity:.45}
+.hl{fill:none;stroke-width:9;stroke-linecap:round;stroke-linejoin:round}
+.wk{fill:none;stroke:var(--ink);stroke-width:4;stroke-dasharray:2 8;stroke-linecap:round}
+.st{fill:var(--bg);stroke:var(--ink);stroke-width:3;cursor:pointer}
+.st.a{fill:var(--acc);stroke:var(--acc)}
+.lb{font-size:26px;font-weight:700;fill:var(--ink);paint-order:stroke;stroke:var(--land);stroke-width:7px;stroke-linejoin:round;pointer-events:none}
+.mt{font-size:24px;fill:light-dark(#8b7f60,#7c8c82);font-weight:600}
+.cap{position:absolute;right:10px;bottom:8px;font-size:13px;color:var(--mut)}
+#pick{position:absolute;left:10px;top:10px;right:10px;display:none;flex-wrap:wrap;gap:6px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px 10px;box-shadow:0 6px 20px #0003}
+#pick b{margin-right:auto}
+#detail{margin-top:18px}
+.dh{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center}
+.dh h3{margin:0;font-size:22px;line-height:1.2}
+.steps{list-style:none;margin:14px 0 0;padding:0}
+.steps li{display:grid;grid-template-columns:86px minmax(0,1fr);gap:12px;position:relative;padding-bottom:14px}
+.steps li::before{content:"";position:absolute;left:96px;top:8px;width:12px;height:12px;border-radius:50%;background:var(--bg);border:3px solid var(--c,var(--mut))}
+.steps li::after{content:"";position:absolute;left:103px;top:24px;bottom:0;width:3px;background:var(--c2,var(--line))}
+.steps li:last-child::after{display:none}
+.steps li>div{padding-left:28px}
+.steps .t{font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
+.steps .xf{color:var(--mut);font-size:15px}
+.steps .xf::before{border-style:dashed;width:10px;height:10px;left:97px}
+.ride{font-size:15px;color:var(--mut);margin-top:2px}
+.warn{color:light-dark(#b3261e,#ff8a80);font-weight:600}
+.last{font-size:14px;color:var(--mut)}
+.pl{display:grid;grid-template-columns:minmax(0,1fr) 84px auto;gap:6px;align-items:center;margin-bottom:8px}
+.pl .ib{display:flex;gap:4px}
+.pl .ib button{padding:0;width:40px}
+.tt{border-top:1px solid var(--line);padding:12px 0}
+.tt h4{margin:0 0 8px;font-size:16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tt h4 span:not(.bn){color:var(--mut);font-weight:400}
+.tt h5{margin:16px 0 4px;font-size:15px}
+.tms{display:flex;flex-wrap:wrap;gap:4px}
+.tms span{font-variant-numeric:tabular-nums;font-size:14px;padding:2px 7px;border-radius:6px;background:var(--card)}
+.tms .p{color:var(--mut);opacity:.6}
+.tms .n{background:var(--acc);color:#1d0e00;font-weight:700}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+#hset{margin:0 0 12px}#hset summary{font-size:14px;color:var(--mut);min-height:36px;font-weight:400}
+.guide{margin-top:10px;padding:12px;border:2px solid var(--acc);border-radius:12px;background:var(--bg)}
+.guide p{margin:4px 0;font-size:15px}
+.guide .big{font-size:19px;color:var(--ink)}
+.guide .no{color:light-dark(#b3261e,#ff8a80);font-weight:600}
+.guide svg{display:block;width:100%;max-width:440px;height:auto;margin:8px 0;background:var(--card);border-radius:10px}
+.guide .lk{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.guide .lk a{display:inline-flex;align-items:center;min-height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:14px;font-weight:600}
+.guide .lk a:first-child{background:var(--acc);border-color:var(--acc);color:#1d0e00}
+.mapl{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 4px}
+.hdr{display:flex;gap:8px;align-items:center}
+.dh .bt{display:flex;gap:8px;flex-wrap:wrap}
+button.kshare{background:#fee500;border-color:#fee500;color:#191919;font-weight:600}
+.mapl span{font-size:13px;color:var(--mut);width:100%}
+.mapl a{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:14px;font-weight:600;background:var(--card)}
+.mapl a:first-of-type{background:#fee500;border-color:#fee500;color:#191919}
+.mapl a:last-of-type{background:#03c75a;border-color:#03c75a;color:#fff}
+.ahint{font-size:14px;color:var(--ink);background:var(--card);border-radius:8px;padding:4px 10px;margin-top:4px;display:inline-block}
+.mg text{font-size:13px;paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round;fill:var(--ink)}
+.mg .h{font-weight:700;font-size:14px}
+#load{position:fixed;inset:auto 16px 16px auto;background:var(--bas);color:#fff;padding:12px 16px;border-radius:12px;box-shadow:0 6px 20px #0004;z-index:40;font-size:15px}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(prefers-reduced-motion:no-preference){.opt{transition:border-color .15s}}
+</style>
+</head>
+<body>
+<header class="band">
+ <div class="in">
+  <div class="hd">
+   <h1 data-t="title">제주 버스 미리보기</h1>
+   <div class="hdr"><button id="shareapp" class="kshare" data-t="shareApp">앱 공유</button><label for="lang" class="sr">Language</label><select id="lang"><option value="ko">한국어</option><option value="en">English</option><option value="zh">中文</option><option value="ja">日本語</option></select></div>
+  </div>
+  <p class="note" id="hmsg" role="status" style="white-space:pre-line;margin:0"></p>
+  <p data-t="sub">날짜와 시각을 정하면 그날 버스 시간표로 경로를 미리 찾아줍니다. 실시간이 아니라 내일·모레 일정을 짤 때 쓰는 계획용이에요.</p>
+  <div class="day">
+   <div><label for="date" data-t="date">여행 날짜</label><input type="date" id="date"></div>
+   <div><label for="dtype" data-t="dtype">시간표</label><select id="dtype"><option value="auto" data-t="auto">날짜에 맞춰 자동</option><option value="wd" data-t="wd">평일</option><option value="we" data-t="we">주말·공휴일</option></select></div>
+   <div><label for="xfer" data-t="xfer">환승 여유</label><select id="xfer"><option value="2">2</option><option value="3" selected>3</option><option value="5">5</option><option value="10">10</option></select></div>
+   <div><label for="maxx" data-t="maxx">최대 환승</label><select id="maxx"><option value="0">0</option><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option></select></div>
+   <div><label for="jnu" data-t="jnu">제주대 순환버스</label><select id="jnu"><option value="term" data-t="jTerm">학기 중</option><option value="season" data-t="jSeason">계절학기</option><option value="off" data-t="jOff">방학 (운행 안 함)</option></select></div>
+   <output id="dayinfo"></output>
+  </div>
+ </div>
+</header>
+
+<main class="band">
+ <section class="left">
+  <div class="tabs" role="tablist">
+   <button role="tab" id="t-route" aria-selected="true" data-t="tabRoute">경로 찾기</button>
+   <button role="tab" id="t-plan" aria-selected="false" data-t="tabPlan">하루 일정</button>
+   <button role="tab" id="t-stop" aria-selected="false" data-t="tabStop">정류장 시간표</button>
+  </div>
+
+  <div id="p-route">
+   <div id="favbox" class="favbox"></div>
+   <div class="ft"><div><label for="from" data-t="from">출발 정류장</label><input id="from" class="stopin" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list"></div><button id="swap" data-ta="swap" aria-label="출발 도착 바꾸기">⇅</button></div>
+   <div class="one"><label for="to" data-t="to">도착 정류장</label><input id="to" class="stopin" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list"></div>
+   <div class="row">
+    <div><label data-t="basis">기준</label><div class="seg"><button id="m-dep" aria-pressed="true" data-t="depAt">출발 시각</button><button id="m-arr" aria-pressed="false" data-t="arrBy">도착 시각</button></div></div>
+    <div><label for="time" id="timelab">이 시각 이후 출발</label><input type="time" id="time" value="08:00"></div>
+   </div>
+   <div class="qbox" id="qbox" aria-label="빠른 시간"></div>
+   <button class="go" id="go" data-t="find">경로 찾기</button>
+   <h2 id="rh">경로 후보</h2>
+   <div class="opts" id="opts"></div>
+  </div>
+
+  <div id="p-plan" hidden>
+   <div class="row">
+    <div><label for="pstart" data-t="from">출발 정류장</label><input id="pstart" class="stopin" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list"></div>
+    <div><label for="ptime" data-t="depAt">출발 시각</label><input type="time" id="ptime" value="09:00"></div>
+   </div>
+   <label data-t="planItems">들를 곳과 머무는 시간(분)</label>
+   <div id="pitems"></div>
+   <div class="btns" style="margin:0 0 12px"><button id="padd" data-t="addPlace">+ 장소 추가</button></div>
+   <button class="go" id="pgo" data-t="calcPlan">하루 일정 계산</button>
+   <p class="note" data-t="planNote">각 구간은 가장 빨리 도착하는 버스로 이어 붙여요.</p>
+   <div id="psum"></div>
+  </div>
+
+  <div id="p-stop" hidden>
+   <div class="row">
+    <div><label for="sname" data-t="stop">정류장</label><input id="sname" class="stopin" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list"></div>
+    <div><label for="stime" data-t="refTime">기준 시각</label><input type="time" id="stime" value="08:00"></div>
+   </div>
+   <button class="go" id="sgo" data-t="showTT">시간표 보기</button>
+  </div>
+
+  <p class="note" id="srcnote"></p>
+  <p class="note" data-t="estNote">공식 시간표는 주요 정류장 시각만 나와 있어서, 그 사이 정류장 시각은 거리 비율로 추정했어요. 도로 사정에 따라 몇 분 차이가 날 수 있어요.</p>
+ </section>
+
+ <section class="right">
+  <div class="mapwrap">
+   <svg id="map" viewBox="0 0 1000 600" role="img" aria-label="Jeju bus map"></svg>
+   <div id="pick"></div>
+   <span class="cap" data-t="cap">노선 개략도</span>
+  </div>
+  <div id="detail"></div>
+ </section>
+</main>
+<ul class="sug" id="sug" role="listbox" hidden></ul>
+<div id="load" role="status">버스 시간표 불러오는 중…</div>
+
+<script>
+{
+const HOL=["2026-12-25","2027-01-01","2027-02-06","2027-02-07","2027-02-08","2027-02-09","2027-03-01","2027-05-05","2027-05-13","2027-06-03","2027-06-06","2027-08-15","2027-08-16"];
+const TYPE_C={"급행":"#d62839","간선":"#1f5fd1","지선":"#2b9348","리무진":"#7b4bc4","마을":"#8a6d3b","관광지순환":"#c2185b","심야":"#37474f","셔틀":"#00897b"};
+
+/* Jeju National University campus circulator (official timetable, jejunu.ac.kr/camp/stud/bus.htm). Positions are approximate, read from the official route map. */
+const JNU={
+ stops:[
+  ["JNU-GATE","제주대 정문(순환버스)","JNU Main Gate (campus shuttle)","济州大学正门（校内巴士）","済州大学正門（学内バス）",725,330],
+  ["JNU-PHA","약학대학(순환버스)","College of Pharmacy (shuttle)","药学院（校内巴士）","薬学部（学内バス）",683,505],
+  ["JNU-MS1","해양과학대학 1호관(순환버스)","Marine Science Bldg 1 (shuttle)","海洋科学学院1号馆（校内巴士）","海洋科学大学1号館（学内バス）",993,615],
+  ["JNU-MAIN","본관(순환버스)","Main Hall (shuttle)","主楼（校内巴士）","本館（学内バス）",918,812],
+  ["JNU-SU","학생회관 후문(순환버스)","Student Union rear (shuttle)","学生会馆后门（校内巴士）","学生会館裏門（学内バス）",593,1037],
+  ["JNU-HUMW","인문대학 서쪽(순환버스)","Humanities West (shuttle)","人文学院西侧（校内巴士）","人文大学西側（学内バス）",250,1243],
+  ["JNU-DORM","학생생활관(순환버스)","Dormitory (shuttle)","学生宿舍（校内巴士）","学生寮（学内バス）",373,1485],
+  ["JNU-HUME","인문대학2호관(동)(순환버스)","College of Humanities Bldg No.2 [East] (shuttle)","人文学院2号馆（东）（校内巴士）","人文大学2号館（東）（学内バス）",458,1305],
+  ["JNU-LIB","중앙도서관(순환버스)","Central Library (shuttle)","中央图书馆（校内巴士）","中央図書館（学内バス）",728,1282],
+  ["JNU-MED","의과대학 1호관(순환버스)","Medicine Bldg 1 (shuttle)","医学院1号馆（校内巴士）","医科大学1号館（学内バス）",1048,1282],
+  ["JNU-ENG","공과대학 4호관(순환버스)","Engineering Bldg 4 (shuttle)","工学院4号馆（校内巴士）","工科大学4号館（学内バス）",1125,1037],
+  ["JNU-MS4","해양과학대학 4호관(순환버스)","Marine Science Bldg 4 (shuttle)","海洋科学学院4号馆（校内巴士）","海洋科学大学4号館（学内バス）",1275,912],
+  ["JNU-LA","교양강의동(순환버스)","Liberal Arts Hall (shuttle)","通识教学楼（校内巴士）","教養講義棟（学内バス）",1018,860]
+ ],
+ A:{no:"제주대 A",seq:["JNU-GATE","JNU-PHA","JNU-MS1","JNU-MAIN","JNU-SU","JNU-HUMW","JNU-DORM","JNU-HUME","JNU-LIB","JNU-MED","JNU-ENG","JNU-MS4","JNU-LA","JNU-MS1","JNU-GATE"],
+  t:"8:05 8:25 8:45 9:30 10:05 10:25 10:45 11:20 12:40 13:05 13:25 13:45 14:30 15:05 15:25 15:45 16:10 16:40 17:20 17:40 18:00 18:20 18:40"},
+ B:{no:"제주대 B",seq:["JNU-GATE","JNU-PHA","JNU-MS1","JNU-LA","JNU-MS4","JNU-ENG","JNU-MED","JNU-LIB","JNU-HUME","JNU-DORM","JNU-HUMW","JNU-SU","JNU-MAIN","JNU-MS1","JNU-GATE"],
+  t:"8:10 8:30 8:50 9:40 10:10 10:30 10:50 11:30 12:50 13:10 13:30 13:50 14:40 15:10 15:30 15:50 16:20 16:50 17:30 17:50 18:10 18:30 18:50"},
+ S:{no:"제주대 A",seq:null,t:"8:35 8:55 9:40 10:35 10:55 12:00 12:35 12:55 13:40 15:30 15:50 17:00"},
+ off:[0,1,2,3,4,5,6,7,8,9,10,11,12,13,15]
+};
+
+/* ---------- i18n ---------- */
+const I={
+ko:{title:"제주 버스 미리보기",sub:"날짜와 시각을 정하면 그날 버스 시간표로 경로를 미리 찾아줍니다. 실시간이 아니라 내일·모레 일정을 짤 때 쓰는 계획용이에요.",date:"여행 날짜",dtype:"시간표",auto:"날짜에 맞춰 자동",wd:"평일",we:"주말·공휴일",xfer:"환승 여유",maxx:"최대 환승",min:n=>n+"분",nx:n=>n?n+"회":"직행만",jnu:"제주대 순환버스 (평일)",jTerm:"학기 중",jSeason:"계절학기",jOff:"방학 (운휴)",
+ tabRoute:"경로 찾기",tabPlan:"하루 일정",tabStop:"정류장 시간표",from:"출발 정류장",to:"도착 정류장",swap:"출발 도착 바꾸기",basis:"기준",depAt:"출발 시각",arrBy:"도착 시각",labDep:"이 시각 이후 출발",labArr:"이 시각까지 도착",find:"경로 찾기",cands:"경로 후보",
+ planItems:"들를 정류장과 머무는 시간(분)",addPlace:"+ 장소 추가",calcPlan:"하루 일정 계산",planNote:"각 구간은 가장 빨리 도착하는 버스로 이어 붙여요. 머무는 시간이 끝나면 다음 버스를 찾습니다.",stop:"정류장",refTime:"기준 시각",showTT:"시간표 보기",
+ estNote:"공식 시간표는 주요 정류장 시각만 나와 있어서, 그 사이 정류장 시각은 거리 비율로 추정했어요. 도로 사정에 따라 몇 분 차이가 날 수 있어요.",src:(d,n,r)=>`제주버스정보시스템 공식 시간표 기준 (${d} 수집) · 정류장 ${n}곳 · 노선 ${r}개`,cap:"노선 개략도",ph:"정류장 이름 (예: 외도, 제주대, ㅈㅈㄷ)",noMatch:"맞는 정류장이 없어요",nStops:n=>`정류장 ${n}곳`,noSvc:"시간표 정보 없음 (추자도 등)",walkOnly:"가까운 정류장까지 걸어서 연결",mapsNote:"실시간 도착·걷는 길 확인",inKakao:"카카오맵 길찾기",inNaver:"네이버지도 길찾기",ferry:"추자도와 제주 본섬 사이는 버스로 갈 수 없어요. 제주항–추자항 여객선을 이용한 뒤, 각 섬 안에서 다시 경로를 찾아보세요.",noTT:n=>`${n}: 이 정류장은 시간표 정보가 없어서 경로를 계산할 수 없어요. 추자도 버스 등 일부 노선은 제주버스정보시스템에 시간표가 올라와 있지 않아요.`,
+ loading:"버스 시간표 불러오는 중…",loadFail:"시간표 데이터를 불러오지 못했어요. 새로고침해 주세요.",
+ pickFrom:"출발로",pickTo:"도착으로",pickTT:"시간표",close:"닫기",up:"위로",del:"삭제",place:n=>n+"번째 장소",stayMin:"머무는 분",
+ noStop:"정류장 이름을 검색해서 목록에서 골라주세요.",same:"출발과 도착이 같은 정류장이에요.",noneDep:"이 시각 이후 버스 경로가 없어요. 시각을 바꾸거나 최대 환승을 늘려보세요.",noneArr:"이 시각까지 도착하는 버스 경로가 없어요. 시각을 바꾸거나 최대 환승을 늘려보세요.",
+ tFast:"가장 빨리 도착",tFew:"환승 적음",tShort:"소요 시간 짧음",direct:"직행",xfers:n=>"환승 "+n+"회",xwait:d=>"대기 "+d,walkS:d=>"도보 "+d,
+ depArr:(a,b)=>`${a} 출발 · ${b} 도착`,basisLine:(l,t)=>`${l} · ${t} 기준`,total:(d,r,w,f)=>`총 ${d} (탑승 ${r}${w?", 대기 "+w:""}${f?", 도보 "+f:""})`,lastBus:"이 구간 그날 막차 출발",near:"막차와 가까워요",copy:"일정 텍스트 복사",copied:"복사했어요. 메신저나 메모에 붙여넣으세요.",share:"카톡으로 보내기",shareApp:"앱 공유",shared:"복사했어요. 카카오톡 채팅방에 붙여넣으세요.",viaApp:"제주 버스 미리보기로 확인:",appPitch:"날짜·시각만 정하면 제주 버스 경로를 미리 찾아줘요. 정류장 타는 방향까지 알려줘요.",copyFail:"복사가 막혀 있어요. 아래 내용을 직접 선택해 복사하세요:",
+ board:n=>`<b>${n}</b> 승차`,alight:n=>`<b>${n}</b> 하차`,xferAt:d=>`환승 · ${d} 대기`,walk:(n,d)=>`<b>${n}</b>까지 걸어서 ${d}`,walkX:(n,d)=>`길 건너편 <b>${n}</b> 정류장으로 걸어서 ${d}`,rideInfo:(t,dir,d)=>`${t} · ${dir} · ${d} 탑승`,dirTo:n=>n+" 방면",
+ startFrom:n=>`<b>${n}</b>에서 출발`,noBus:(a,b)=>`${a} → ${b}: 이 시각 이후 탈 수 있는 버스가 없어요. 앞 장소의 머무는 시간을 줄여보세요.`,waitBus:d=>`버스 기다림 ${d}`,arrive:n=>`<b>${n}</b> 도착`,stayUntil:(d,t)=>` · ${d} 머무름 → ${t}까지`,stayAt:(n,d)=>`${n}에서 ${d} 머무름`,lastLeg:"이 구간 막차 출발",
+ summary:"요약",sumLine:(n,r,w)=>`버스 ${n}번 탑승 · 탑승 ${r} · 기다림 ${w}`,check:n=>`확인 필요 ${n}곳`,planTitle:"하루 일정",lastArr:t=>` · ${t} 마지막 도착`,notFound:n=>`'${n}' 정류장을 찾을 수 없어요.`,
+ ttTitle:n=>`${n} 출발 시간표`,ttNote:t=>`주황색이 ${t} 이후 첫 버스`,runs:(n,f,l)=>`${n}회 · 첫차 ${f} · 막차 ${l}`,noDep:"이 정류장에서 출발하는 버스가 없어요.",
+ dayinfo:(m,d,w,h,t)=>`${m}월 ${d}일 ${w}요일${h?" (공휴일)":""} · ${t} 시간표`,tWD:"평일",tWE:"주말·공휴일",wdn:["일","월","화","수","목","금","토"],
+ nextDay:"익일 ",dur:(h,m)=>h?`${h}시간${m?" "+m+"분":""}`:`${m}분`,types:{"급행":"급행","간선":"간선","지선":"지선","리무진":"리무진","마을":"마을","관광지순환":"관광지순환","심야":"심야","셔틀":"교내순환"},
+ copyHead:(l,a,b)=>`[제주 버스] ${l} ${a} → ${b}`,planHead:l=>`[제주 버스 하루 일정] ${l}`,copyLine:(d,f,no,dir,a,t)=>`${d} ${f} ${no}번 승차(${dir}) → ${a} ${t} 하차`,copyWalk:(n,d)=>`  ${n}까지 걸어서 ${d}`},
+en:{title:"Jeju Bus Planner",sub:"Pick a date and time to see bus routes from that day's timetable. Plan tomorrow's trip ahead — this uses timetables, not live arrivals.",date:"Travel date",dtype:"Timetable",auto:"Auto by date",wd:"Weekday",we:"Weekend / holiday",xfer:"Transfer buffer",maxx:"Max transfers",min:n=>n+" min",nx:n=>n?String(n):"Direct only",jnu:"JNU campus shuttle (weekdays)",jTerm:"Semester",jSeason:"Seasonal term",jOff:"Vacation (none)",
+ tabRoute:"Directions",tabPlan:"Day plan",tabStop:"Stop timetable",from:"From (bus stop)",to:"To (bus stop)",swap:"Swap from and to",basis:"Search by",depAt:"Depart at",arrBy:"Arrive by",labDep:"Leave after",labArr:"Arrive by",find:"Find routes",cands:"Route options",
+ planItems:"Stops to visit and minutes to stay",addPlace:"+ Add stop",calcPlan:"Build day plan",planNote:"Each leg uses the bus that arrives first. After your stay, the next bus is found.",stop:"Bus stop",refTime:"From time",showTT:"Show timetable",
+ estNote:"Official timetables list only major stops; times at stops in between are estimated by distance and may differ by a few minutes.",src:(d,n,r)=>`Official Jeju Bus Information System timetables (collected ${d}) · ${n} stops · ${r} routes`,cap:"Schematic map",ph:"Stop name (e.g. Oedo, Jeju National University)",noMatch:"No matching stop",nStops:n=>`${n} stops`,noSvc:"No timetable (e.g. Chuja Island)",walkOnly:"Linked on foot to nearby stops",mapsNote:"Check live arrivals & walking paths",inKakao:"Kakao Map directions",inNaver:"Naver Map directions",ferry:"Chuja Island and the main island of Jeju are not connected by bus. Take the Jeju Port–Chuja Port ferry, then plan each island part separately.",noTT:n=>`${n}: no timetable is published for this stop, so no route can be planned. Some services (e.g. Chuja Island buses) have no timetable on the Jeju Bus Information System.`,
+ loading:"Loading bus timetables…",loadFail:"Couldn't load timetable data. Please reload.",
+ pickFrom:"Set as start",pickTo:"Set as destination",pickTT:"Timetable",close:"Close",up:"Move up",del:"Remove",place:n=>"Stop "+n,stayMin:"Minutes to stay",
+ noStop:"Search a stop name and pick it from the list.",same:"Start and destination are the same stop.",noneDep:"No bus route after this time. Try another time or allow more transfers.",noneArr:"No bus arrives by this time. Try another time or allow more transfers.",
+ tFast:"Arrives first",tFew:"Fewer transfers",tShort:"Shortest trip",direct:"Direct",xfers:n=>n+(n>1?" transfers":" transfer"),xwait:d=>"wait "+d,walkS:d=>"walk "+d,
+ depArr:(a,b)=>`Leave ${a} · Arrive ${b}`,basisLine:(l,t)=>`${l} · ${t} timetable`,total:(d,r,w,f)=>`Total ${d} (on bus ${r}${w?", waiting "+w:""}${f?", walking "+f:""})`,lastBus:"Last bus on this trip leaves at",near:"Close to the last bus",copy:"Copy itinerary",copied:"Copied. Paste it into a chat or note.",share:"Share (KakaoTalk…)",shareApp:"Share app",shared:"Copied. Paste it into KakaoTalk or any chat.",viaApp:"Planned with Jeju Bus Planner:",appPitch:"Plan Jeju bus trips ahead by date and time, with which side of the road to board.",copyFail:"Copy is blocked here. Select and copy this text:",
+ board:n=>`Board at <b>${n}</b>`,alight:n=>`Get off at <b>${n}</b>`,xferAt:d=>`Transfer · wait ${d}`,walk:(n,d)=>`Walk ${d} to <b>${n}</b>`,walkX:(n,d)=>`Cross the road to <b>${n}</b> (${d})`,rideInfo:(t,dir,d)=>`${t} · ${dir} · ${d} ride`,dirTo:n=>"towards "+n,
+ startFrom:n=>`Start at <b>${n}</b>`,noBus:(a,b)=>`${a} → ${b}: no bus after this time. Try a shorter stay at the previous stop.`,waitBus:d=>`Wait ${d} for the bus`,arrive:n=>`Arrive at <b>${n}</b>`,stayUntil:(d,t)=>` · stay ${d} until ${t}`,stayAt:(n,d)=>`Stay ${d} at ${n}`,lastLeg:"Last bus for this leg",
+ summary:"Summary",sumLine:(n,r,w)=>`${n} bus rides · on bus ${r} · waiting ${w}`,check:n=>`${n} to check`,planTitle:"Day plan",lastArr:t=>` · final arrival ${t}`,notFound:n=>`Can't find the stop '${n}'.`,
+ ttTitle:n=>`Departures from ${n}`,ttNote:t=>`Orange = first bus after ${t}`,runs:(n,f,l)=>`${n} runs · first ${f} · last ${l}`,noDep:"No buses leave from this stop.",
+ dayinfo:(m,d,w,h,t)=>`${w}, ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][m-1]} ${d}${h?" (holiday)":""} · ${t} timetable`,tWD:"weekday",tWE:"weekend/holiday",wdn:["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],
+ nextDay:"+1d ",dur:(h,m)=>h?`${h} h${m?" "+m+" min":""}`:`${m} min`,types:{"급행":"Express","간선":"Trunk","지선":"Local","리무진":"Airport limousine","마을":"Village","관광지순환":"Tourist loop","심야":"Night","셔틀":"Campus shuttle"},
+ copyHead:(l,a,b)=>`[Jeju Bus] ${l} ${a} → ${b}`,planHead:l=>`[Jeju Bus day plan] ${l}`,copyLine:(d,f,no,dir,a,t)=>`${d} board bus ${no} at ${f} (${dir}) → ${a} get off at ${t}`,copyWalk:(n,d)=>`  walk ${d} to ${n}`},
+zh:{title:"济州公交行程规划",sub:"选择日期和时间，即可按当天公交时刻表查看路线。这不是实时信息，而是用来提前规划明后天行程。",date:"出行日期",dtype:"时刻表",auto:"按日期自动",wd:"工作日",we:"周末·节假日",xfer:"换乘缓冲",maxx:"最多换乘",min:n=>n+"分钟",nx:n=>n?n+"次":"仅直达",jnu:"济州大学校内巴士（工作日）",jTerm:"学期中",jSeason:"季节学期",jOff:"假期（停运）",
+ tabRoute:"路线查询",tabPlan:"一日行程",tabStop:"站点时刻表",from:"出发站",to:"到达站",swap:"交换出发与到达",basis:"查询方式",depAt:"出发时间",arrBy:"到达时间",labDep:"此时间后出发",labArr:"此时间前到达",find:"查询路线",cands:"候选路线",
+ planItems:"要去的站点和停留时间（分钟）",addPlace:"+ 添加地点",calcPlan:"计算一日行程",planNote:"每段都选最早到达的公交，停留结束后再找下一班。",stop:"站点",refTime:"参考时间",showTT:"查看时刻表",
+ estNote:"官方时刻表只列出主要站点，中间站点的时间按距离推算，可能相差几分钟。",src:(d,n,r)=>`济州公交信息系统官方时刻表（${d}采集）· 站点${n}个 · 线路${r}条`,cap:"线路示意图",ph:"站名（如 外都、济州大学）",noMatch:"没有匹配的站点",nStops:n=>`${n}个站台`,noSvc:"无时刻表（如楸子岛）",walkOnly:"步行连接附近站点",mapsNote:"查看实时到站与步行路线",inKakao:"Kakao地图导航",inNaver:"Naver地图导航",ferry:"楸子岛与济州本岛之间没有公交连接。请乘坐济州港–楸子港客船，再分别查询岛内路线。",noTT:n=>`${n}：该站没有时刻表，无法规划路线。楸子岛等部分线路未在济州公交信息系统公布时刻表。`,
+ loading:"正在加载公交时刻表…",loadFail:"无法加载时刻表数据，请刷新。",
+ pickFrom:"设为出发",pickTo:"设为到达",pickTT:"时刻表",close:"关闭",up:"上移",del:"删除",place:n=>"第"+n+"站",stayMin:"停留分钟",
+ noStop:"请搜索站名并从列表中选择。",same:"出发站和到达站相同。",noneDep:"此时间后没有公交路线。请更改时间或增加换乘次数。",noneArr:"此时间前没有能到达的公交。请更改时间或增加换乘次数。",
+ tFast:"最早到达",tFew:"换乘少",tShort:"用时最短",direct:"直达",xfers:n=>"换乘"+n+"次",xwait:d=>"等待"+d,walkS:d=>"步行"+d,
+ depArr:(a,b)=>`${a} 出发 · ${b} 到达`,basisLine:(l,t)=>`${l} · ${t}时刻表`,total:(d,r,w,f)=>`共${d}（乘车${r}${w?"，等待"+w:""}${f?"，步行"+f:""}）`,lastBus:"此路线当天末班车出发",near:"接近末班车",copy:"复制行程",copied:"已复制，可粘贴到聊天或备忘录。",share:"分享（KakaoTalk等）",shareApp:"分享应用",shared:"已复制，可粘贴到KakaoTalk或其他聊天。",viaApp:"用济州公交行程规划查看：",appPitch:"选择日期和时间，提前查好济州公交路线和上车方向。",copyFail:"无法复制，请手动选择以下内容：",
+ board:n=>`在<b>${n}</b>上车`,alight:n=>`在<b>${n}</b>下车`,xferAt:d=>`换乘 · 等待${d}`,walk:(n,d)=>`步行${d}到<b>${n}</b>`,walkX:(n,d)=>`过马路到对面的<b>${n}</b>（${d}）`,rideInfo:(t,dir,d)=>`${t} · ${dir} · 乘车${d}`,dirTo:n=>"开往"+n,
+ startFrom:n=>`从<b>${n}</b>出发`,noBus:(a,b)=>`${a} → ${b}：此时间后没有可乘坐的公交。请缩短前一站的停留时间。`,waitBus:d=>`等车${d}`,arrive:n=>`到达<b>${n}</b>`,stayUntil:(d,t)=>` · 停留${d}，至${t}`,stayAt:(n,d)=>`在${n}停留${d}`,lastLeg:"此段末班车出发",
+ summary:"概要",sumLine:(n,r,w)=>`乘车${n}次 · 乘车${r} · 等待${w}`,check:n=>`需确认${n}处`,planTitle:"一日行程",lastArr:t=>` · 最后到达${t}`,notFound:n=>`找不到站点“${n}”。`,
+ ttTitle:n=>`${n} 发车时刻表`,ttNote:t=>`橙色为${t}之后的第一班`,runs:(n,f,l)=>`${n}班 · 首班${f} · 末班${l}`,noDep:"此站没有发车的公交。",
+ dayinfo:(m,d,w,h,t)=>`${m}月${d}日 星期${w}${h?"（节假日）":""} · ${t}时刻表`,tWD:"工作日",tWE:"周末·节假日",wdn:["日","一","二","三","四","五","六"],
+ nextDay:"次日 ",dur:(h,m)=>h?`${h}小时${m?m+"分钟":""}`:`${m}分钟`,types:{"급행":"快速","간선":"干线","지선":"支线","리무진":"机场大巴","마을":"村庄巴士","관광지순환":"景点循环","심야":"夜班","셔틀":"校内巴士"},
+ copyHead:(l,a,b)=>`[济州公交] ${l} ${a} → ${b}`,planHead:l=>`[济州公交一日行程] ${l}`,copyLine:(d,f,no,dir,a,t)=>`${d} 在${f}乘${no}路（${dir}）→ ${a} 在${t}下车`,copyWalk:(n,d)=>`  步行${d}到${n}`},
+ja:{title:"済州バス プランナー",sub:"日付と時刻を選ぶと、その日のバス時刻表でルートを事前に調べられます。リアルタイムではなく、明日・明後日の計画用です。",date:"旅行日",dtype:"時刻表",auto:"日付で自動",wd:"平日",we:"土日・祝日",xfer:"乗換の余裕",maxx:"最大乗換",min:n=>n+"分",nx:n=>n?n+"回":"直通のみ",jnu:"済州大学 学内循環バス（平日）",jTerm:"学期中",jSeason:"季節学期",jOff:"休暇中（運休）",
+ tabRoute:"ルート検索",tabPlan:"1日プラン",tabStop:"停留所時刻表",from:"出発停留所",to:"到着停留所",swap:"出発と到着を入れ替え",basis:"検索条件",depAt:"出発時刻",arrBy:"到着時刻",labDep:"この時刻以降に出発",labArr:"この時刻までに到着",find:"ルート検索",cands:"ルート候補",
+ planItems:"立ち寄る停留所と滞在時間（分）",addPlace:"+ 場所を追加",calcPlan:"1日プランを計算",planNote:"各区間は最も早く着くバスでつなぎ、滞在後に次のバスを探します。",stop:"停留所",refTime:"基準時刻",showTT:"時刻表を見る",
+ estNote:"公式時刻表は主要停留所のみ記載のため、間の停留所の時刻は距離で推定しています。数分ずれることがあります。",src:(d,n,r)=>`済州バス情報システム公式時刻表（${d}取得）· 停留所${n}か所 · 路線${r}本`,cap:"路線概略図",ph:"停留所名（例: 外都、済州大学）",noMatch:"該当する停留所がありません",nStops:n=>`のりば${n}か所`,noSvc:"時刻表なし（楸子島など）",walkOnly:"近くの停留所まで徒歩で接続",mapsNote:"リアルタイム到着・徒歩ルートを確認",inKakao:"カカオマップで経路",inNaver:"NAVER地図で経路",ferry:"楸子島と済州本島の間はバスで移動できません。済州港〜楸子港の旅客船を利用し、それぞれの島内で経路を検索してください。",noTT:n=>`${n}：この停留所は時刻表がないため経路を計算できません。楸子島のバスなど一部路線は済州バス情報システムに時刻表がありません。`,
+ loading:"バス時刻表を読み込み中…",loadFail:"時刻表データを読み込めませんでした。再読み込みしてください。",
+ pickFrom:"出発に設定",pickTo:"到着に設定",pickTT:"時刻表",close:"閉じる",up:"上へ",del:"削除",place:n=>n+"番目の場所",stayMin:"滞在分",
+ noStop:"停留所名を検索してリストから選んでください。",same:"出発と到着が同じ停留所です。",noneDep:"この時刻以降のバスルートがありません。時刻を変えるか乗換回数を増やしてください。",noneArr:"この時刻までに着くバスがありません。時刻を変えるか乗換回数を増やしてください。",
+ tFast:"最速到着",tFew:"乗換少なめ",tShort:"所要時間最短",direct:"直通",xfers:n=>"乗換"+n+"回",xwait:d=>"待ち"+d,walkS:d=>"徒歩"+d,
+ depArr:(a,b)=>`${a} 出発 · ${b} 到着`,basisLine:(l,t)=>`${l} · ${t}時刻表`,total:(d,r,w,f)=>`合計${d}（乗車${r}${w?"、待ち"+w:""}${f?"、徒歩"+f:""}）`,lastBus:"この区間の当日の終バス出発",near:"終バスに近いです",copy:"行程をコピー",copied:"コピーしました。メッセージやメモに貼り付けてください。",share:"共有（カカオトーク等）",shareApp:"アプリを共有",shared:"コピーしました。カカオトークなどに貼り付けてください。",viaApp:"済州バス プランナーで確認：",appPitch:"日付と時刻を決めて、済州のバス経路と乗り場の向きを前もって検索。",copyFail:"コピーできません。下の内容を選択してコピーしてください：",
+ board:n=>`<b>${n}</b>で乗車`,alight:n=>`<b>${n}</b>で下車`,xferAt:d=>`乗換 · ${d}待ち`,walk:(n,d)=>`<b>${n}</b>まで徒歩${d}`,walkX:(n,d)=>`道路の向かい側の<b>${n}</b>へ（${d}）`,rideInfo:(t,dir,d)=>`${t} · ${dir} · 乗車${d}`,dirTo:n=>n+"方面",
+ startFrom:n=>`<b>${n}</b>から出発`,noBus:(a,b)=>`${a} → ${b}：この時刻以降に乗れるバスがありません。前の場所の滞在時間を短くしてください。`,waitBus:d=>`バス待ち${d}`,arrive:n=>`<b>${n}</b>到着`,stayUntil:(d,t)=>` · ${d}滞在 → ${t}まで`,stayAt:(n,d)=>`${n}で${d}滞在`,lastLeg:"この区間の終バス出発",
+ summary:"まとめ",sumLine:(n,r,w)=>`バス${n}回乗車 · 乗車${r} · 待ち${w}`,check:n=>`要確認${n}か所`,planTitle:"1日プラン",lastArr:t=>` · 最終到着${t}`,notFound:n=>`停留所「${n}」が見つかりません。`,
+ ttTitle:n=>`${n} 発車時刻表`,ttNote:t=>`オレンジ色が${t}以降の最初のバス`,runs:(n,f,l)=>`${n}本 · 始発${f} · 終バス${l}`,noDep:"この停留所から出るバスはありません。",
+ dayinfo:(m,d,w,h,t)=>`${m}月${d}日（${w}）${h?"祝日 ":""}· ${t}時刻表`,tWD:"平日",tWE:"土日・祝日",wdn:["日","月","火","水","木","金","土"],
+ nextDay:"翌日 ",dur:(h,m)=>h?`${h}時間${m?m+"分":""}`:`${m}分`,types:{"급행":"急行","간선":"幹線","지선":"支線","리무진":"空港リムジン","마을":"マウル","관광지순환":"観光地循環","심야":"深夜","셔틀":"学内循環"},
+ copyHead:(l,a,b)=>`[済州バス] ${l} ${a} → ${b}`,planHead:l=>`[済州バス 1日プラン] ${l}`,copyLine:(d,f,no,dir,a,t)=>`${d} ${f}で${no}番に乗車（${dir}）→ ${a} ${t}で下車`,copyWalk:(n,d)=>`  ${n}まで徒歩${d}`}
+};
+Object.assign(I.ko,{
+ gHere:n=>`<b class="big">${n}</b>에서 타세요`,gOpp2:(n,c,d)=>`${c}쪽 ${d}m ${n}은 다른 방향 정류장이에요`,gSign:b=>`정류장 표지판 이름 끝이 [${b}]인지 꼭 확인하세요`,gHead:d=>`버스 앞 행선지: ${d}`,gNext:n=>`타고 나서 다음 정류장: ${n}`,gFrom:n=>`버스는 ${n} 쪽에서 와요`,gRv:"로드뷰로 정류장 보기",gKmap:"카카오맵",gGmap:"Google 지도",mHere:"여기서 타기",mOpp:"다른 방향",mNext:"다음 정류장",mPrev:"버스 오는 쪽",
+ aHint:(n,c)=>`${n} 지나서 다음 정류장에서 내리세요 · ${c}정거장`,nSt:c=>`${c}정거장`});
+Object.assign(I.en,{
+ gHere:n=>`Board at <b class="big">${n}</b>`,gOpp2:(n,c,d)=>`${n}, ${d} m to the ${c} is for a different direction`,gSign:b=>`Make sure the stop sign ends with [${b}]`,gHead:d=>`Sign on the bus: ${d}`,gNext:n=>`Next stop after boarding: ${n}`,gFrom:n=>`The bus comes from ${n}`,gRv:"See the stop in Road View",gKmap:"Kakao Map",gGmap:"Google Maps",mHere:"Board here",mOpp:"Other direction",mNext:"Next stop",mPrev:"Bus comes from",
+ aHint:(n,c)=>`Get off at the stop after ${n} · ${c} stops`,nSt:c=>`${c} stops`});
+Object.assign(I.zh,{
+ gHere:n=>`在<b class="big">${n}</b>上车`,gOpp2:(n,c,d)=>`${c}侧${d}米处的${n}是其他方向的站台`,gSign:b=>`请确认站牌名称末尾是[${b}]`,gHead:d=>`车头显示：${d}`,gNext:n=>`上车后下一站：${n}`,gFrom:n=>`公交从${n}方向开来`,gRv:"用街景查看站点",gKmap:"Kakao地图",gGmap:"Google地图",mHere:"在此上车",mOpp:"其他方向",mNext:"下一站",mPrev:"来车方向",
+ aHint:(n,c)=>`过了${n}后在下一站下车 · ${c}站`,nSt:c=>`${c}站`});
+Object.assign(I.ja,{
+ gHere:n=>`<b class="big">${n}</b>で乗車`,gOpp2:(n,c,d)=>`${c}側${d}mの${n}は別方向ののりばです`,gSign:b=>`停留所の表示の最後が[${b}]か必ず確認`,gHead:d=>`バス前面の行先：${d}`,gNext:n=>`乗車後の次の停留所：${n}`,gFrom:n=>`バスは${n}の方から来ます`,gRv:"ロードビューで停留所を見る",gKmap:"カカオマップ",gGmap:"Googleマップ",mHere:"ここで乗車",mOpp:"別方向",mNext:"次の停留所",mPrev:"バスが来る方",
+ aHint:(n,c)=>`${n}を過ぎた次の停留所で下車 · ${c}停留所`,nSt:c=>`${c}停留所`});
+let LANG="ko";
+const L=()=>I[LANG];
+const T=(k,...a)=>{const v=L()[k]??I.ko[k];return typeof v==="function"?v(...a):v};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const toMin=s=>{const [h,m]=String(s||"0:0").split(":").map(Number);return h*60+(m||0)};
+const fmt=m=>{m=Math.round(m);const d=Math.floor(m/1440);m-=d*1440;return (d?T("nextDay"):"")+String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0")};
+const dur=m=>T("dur",Math.floor(m/60),m%60);
+const TC=t=>TYPE_C[t]||"#555";
+const tname=t=>L().types[t]||t;
+const ymd=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const hav=(a,b)=>{const R=6371000,r=Math.PI/180,dl=(b.lat-a.lat)*r,dg=(b.lng-a.lng)*r,x=Math.sin(dl/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dg/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
+
+/* ---------- data ---------- */
+let RAW=null,S=[],SIDX=new Map(),GRP=[],GOF=[],ROUTES=[],NET=null,NETKEY="",memo=new Map();
+const CHO="ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
+const cho=s=>[...s].map(c=>{const k=c.charCodeAt(0)-44032;return k>=0&&k<11172?CHO[Math.floor(k/588)]:c}).join("");
+const norm=s=>String(s||"").toLowerCase().replace(/[\s·.,'’()\-（）\[\]【】/]/g,"");
+const baseName=s=>{const b=String(s||"").replace(/\s*[\[【][^\]】]*[\]】]\s*$/,"").trim();return /^제주국제공항/.test(b)?"제주국제공항":b};
+
+function prepare(){
+ S=RAW.stops.map(a=>({id:a[0],nm:a[1],n:{en:a[2],zh:a[3],ja:a[4]},lat:a[5],lng:a[6]}));
+ // campus shuttle stops: map pixel positions on the official map to coordinates (gate ≈ roundabout bus stops)
+ const g0=[725,330],c0={lat:33.4597,lng:126.5620},mpp=0.62;
+ for(const a of JNU.stops)S.push({id:a[0],nm:a[1],n:{en:a[2],zh:a[3],ja:a[4]},lat:c0.lat-(a[6]-g0[1])*mpp/111000,lng:c0.lng+(a[5]-g0[0])*mpp/92900,jnu:true});
+ SIDX=new Map(S.map((s,i)=>[s.id,i]));
+ // route lines with cumulative distance
+ ROUTES=RAW.routes.map(r=>{const s=r.s;const D=[0];for(let i=1;i<s.length;i++)D.push(D[i-1]+hav(S[s[i-1]],S[s[i]]));return {no:r.no,type:r.type,s,D}});
+ const used=new Set();RAW.tables.forEach(t=>{const r=ROUTES[t.r];const lo=Math.min(...t.a),hi=Math.max(...t.a);for(let i=lo;i<=hi;i++)if(r.s[i]!==undefined)used.add(r.s[i])});JNU.stops.forEach(a=>used.add(SIDX.get(a[0])));
+ // groups: same base name = same place (both sides of the road)
+ const gm=new Map();
+ S.forEach((s,i)=>{const b=baseName(s.nm),k=b.replace(/\s+/g,"");if(!gm.has(k))gm.set(k,{key:b,nk:k,stops:[],used:false});const g=gm.get(k);g.stops.push(i);if(used.has(i))g.used=true});
+ GRP=[...gm.values()];GOF=new Array(S.length);GRP.forEach((g,gi)=>{g.stops.forEach(i=>GOF[i]=gi);const s0=S[g.stops[0]];g.n=g.key==="제주국제공항"?{en:"Jeju International Airport",zh:"济州国际机场",ja:"済州国際空港"}:{en:baseName(s0.n.en),zh:baseName(s0.n.zh),ja:baseName(s0.n.ja)};g.keys=[g.key,g.n.en,g.n.zh,g.n.ja].map(norm).filter(Boolean);g.cho=cho(norm(g.key));g.lat=g.stops.reduce((a,i)=>a+S[i].lat,0)/g.stops.length;g.lng=g.stops.reduce((a,i)=>a+S[i].lng,0)/g.stops.length});
+ const JNU_AL={"JNU-GATE":["정문","제주대정문"],"JNU-PHA":["약대","약학대"],"JNU-MS1":["해대1호관","해양대1호관","해대"],"JNU-MAIN":["본관","대학본부"],"JNU-SU":["학생회관","학생회관(후문)","학관"],"JNU-HUMW":["인문대(서쪽)","인문대서쪽","인문대"],"JNU-DORM":["기숙사","생활관","학생생활관"],"JNU-HUME":["인문대(동쪽)","인문대동쪽","인문대학동쪽","인문대2호관","인문대학2호관","인문대"],"JNU-LIB":["도서관","중도","중앙도서관"],"JNU-MED":["의대1호관","의대"],"JNU-ENG":["공대4호관","공대"],"JNU-MS4":["해대4호관"],"JNU-LA":["교양동","교양강의동"]};
+ GRP.forEach(g=>{if(g.stops.some(i=>S[i].jnu)){g.jnu=true;const b=g.key.replace(/\(순환버스\)$/,"");g.keys.push(...(JNU_AL[S[g.stops[0]].id]||[]).map(x=>norm(x)),...["셔틀","셔틀버스","순환버스","제주대셔틀","제주대순환버스","제주대"+b,"제주대학교"+b,"shuttle","jnu"].map(norm))}});
+ // nos per group (for chips)
+ const nos=GRP.map(()=>new Map());
+ RAW.tables.forEach(t=>{const r=ROUTES[t.r];r.s.forEach(x=>nos[GOF[x]].set(r.no,r.type))});
+ nos[GOF[SIDX.get("JNU-GATE")]];JNU.stops.forEach(a=>{const g=GOF[SIDX.get(a[0])];nos[g].set("제주대 A","셔틀");nos[g].set("제주대 B","셔틀")});
+ GRP.forEach((g,i)=>g.nos=[...nos[i].entries()].sort((a,b)=>a[0].localeCompare(b[0],"ko",{numeric:true})));
+ // footpaths between nearby stops (walking transfers), grid-hashed
+ const cell=new Map(),key=(a,b)=>a+","+b,CS=0.004;
+ S.forEach((s,i)=>{if(!used.has(i))return;const k=key(Math.floor(s.lat/CS),Math.floor(s.lng/CS));if(!cell.has(k))cell.set(k,[]);cell.get(k).push(i)});
+ S.forEach(s=>s.fp=[]);
+ S.forEach((s,i)=>{if(!used.has(i))return;const a=Math.floor(s.lat/CS),b=Math.floor(s.lng/CS);for(let x=-1;x<=1;x++)for(let y=-1;y<=1;y++){for(const j of cell.get(key(a+x,b+y))||[]){if(j===i)continue;const d=hav(s,S[j]);if(d<=320)s.fp.push([j,Math.max(1,Math.ceil(d*1.3/70))])}}});
+ // stops with no timetabled bus: connect them on foot to the nearest stops that have one (up to 2 km)
+ const UL=[...used];
+ S.forEach((s,i)=>{if(used.has(i))return;const c=[];for(const j of UL){const d=hav(s,S[j]);if(d<=2000)c.push([d,j])}c.sort((x,y)=>x[0]-y[0]);const seen=new Set();for(const [d,j] of c){const g=baseName(S[j].nm);if(seen.has(g)&&d>320)continue;seen.add(g);if(seen.size>4&&d>320)break;const w=Math.max(1,Math.ceil(d*1.3/70));s.fp.push([j,w]);S[j].fp.push([i,w])}});
+ GRP.forEach(g=>{if(!g.used&&g.stops.some(i=>S[i].fp.length)){g.walkOnly=true}});
+}
+
+/* build the day's network: patterns = route segment served by a set of trips, times interpolated by distance between timetable points */
+function buildNet(dt,jnu){
+ const key=dt+"|"+jnu;if(NETKEY===key)return;NETKEY=key;memo=new Map();
+ const pats=new Map();
+ const addTrip=(r,pf,pl,times,no,type,dest)=>{const k=r+"|"+pf+"|"+pl;if(!pats.has(k))pats.set(k,{no,type,dest,stops:ROUTES[r]?ROUTES[r].s.slice(pf,pl+1):null,trips:[],seen:new Set()});const p=pats.get(k);if(p.seen.has(times[0]))return;p.seen.add(times[0]);p.trips.push(times)};
+ for(const tb of RAW.tables){
+  if(tb.d!=="a"&&tb.d!==(dt==="we"?"e":"w"))continue;
+  const R=ROUTES[tb.r];
+  for(const tr of tb.t){
+   const pts=[];let lp=-1,lt=-1;
+   for(let j=0;j<tb.a.length;j++){const t=tr[j];if(t==null||t<0)continue;const p=tb.a[j];if(p<=lp||t<lt)continue;pts.push([p,t]);lp=p;lt=t}
+   if(pts.length<2)continue;
+   const pf=pts[0][0],pl=pts[pts.length-1][0],times=new Array(pl-pf+1);
+   for(let q=0;q<pts.length-1;q++){const [p1,t1]=pts[q],[p2,t2]=pts[q+1];const d1=R.D[p1],dd=Math.max(1,R.D[p2]-d1);for(let p=p1;p<=p2;p++)times[p-pf]=Math.round(t1+(t2-t1)*(R.D[p]-d1)/dd)}
+   addTrip(tb.r,pf,pl,times,R.no,R.type,R.s[R.s.length-1]);
+  }
+ }
+ const P=[...pats.values()];
+ if(dt==="wd")for(const k of (jnu==="term"?["A","B"]:jnu==="season"?["S"]:[])){const L=JNU[k];const st=(L.seq||JNU.A.seq).map(id=>SIDX.get(id));const trips=L.t.split(" ").map(x=>{const t0=toMin(x);return JNU.off.map(o=>t0+o)});P.push({no:L.no,type:"셔틀",dest:st[st.length-1],stops:st,trips,loop:true})}
+ P.forEach(p=>{p.trips.sort((a,b)=>a[0]-b[0]);delete p.seen});
+ const sr=S.map(()=>[]);P.forEach((p,r)=>p.stops.forEach((s,i)=>{if(i<p.stops.length-1)sr[s].push([r,i])}));
+ NET={P,sr};
+}
+function earliest(p,i,t){let lo=0,hi=p.trips.length;while(lo<hi){const m=(lo+hi)>>1;if(p.trips[m][i]>=t)hi=m;else lo=m+1}return lo<p.trips.length?lo:-1}
+
+/* RAPTOR with walking transfers; sources/targets are stop sets (a place = all its stops) */
+// nearest stops within 2 km, for start/end stops that no bus serves on this day
+function farOf(i){if(S[i].far)return S[i].far;const c=[];for(let j=0;j<S.length;j++){if(j===i||!NET.sr[j]||!NET.sr[j].length)continue;const d=hav(S[i],S[j]);if(d<=2000)c.push([d,j])}c.sort((x,y)=>x[0]-y[0]);const seen=new Set(),o=[];for(const [d,j] of c){const g=baseName(S[j].nm);if(seen.has(g))continue;seen.add(g);o.push([j,Math.max(1,Math.ceil(d*1.3/70))]);if(o.length>=5)break}return S[i].far=o}
+function raptor(srcs,dsts,t0,K,xf){
+ if(NET.farKey!==NETKEY){S.forEach(s=>delete s.far);NET.farKey=NETKEY;NET.alight=new Set();NET.P.forEach(p=>p.stops.forEach((s,i)=>{if(i)NET.alight.add(s)}))}
+ const srcFar=!srcs.some(s=>NET.sr[s]&&NET.sr[s].length)&&!srcs.some(s=>S[s].fp.some(([j])=>NET.sr[j]&&NET.sr[j].length));
+ const XD=new Map();if(!dsts.some(d=>NET.alight.has(d))&&!dsts.some(d=>S[d].fp.some(([j])=>NET.alight.has(j))))for(const d of dsts)for(const [j,w] of farOf(d)){if(!XD.has(j))XD.set(j,[]);XD.get(j).push([d,w])}
+ const n=S.length,INF=1e9,dset=new Set(dsts);
+ const tau=[new Float64Array(n).fill(INF)],lab=[new Array(n).fill(null)],best=new Float64Array(n).fill(INF);let bT=INF;
+ let marked=new Set();
+ for(const s of srcs){tau[0][s]=t0;best[s]=t0;marked.add(s)}
+ for(const s of srcs)for(const [j,w] of (srcFar?[...S[s].fp,...farOf(s)]:S[s].fp)){const a=t0+w;if(a<best[j]){tau[0][j]=a;best[j]=a;lab[0][j]={w:true,from:s,dur:w,k:0};marked.add(j)}}
+ for(const d of dsts)if(best[d]<bT)bT=best[d];
+ for(let k=1;k<=K+1;k++){
+  tau[k]=tau[k-1].slice();lab[k]=lab[k-1].slice();
+  const Q=new Map();
+  for(const p of marked)for(const [r,i] of NET.sr[p])if(!Q.has(r)||i<Q.get(r))Q.set(r,i);
+  marked=new Set();const rideM=[];
+  for(const [r,i0] of Q){
+   const p=NET.P[r];let tr=-1,bi=-1;
+   for(let i=i0;i<p.stops.length;i++){
+    const s=p.stops[i];
+    if(tr>=0&&i>bi){const a=p.trips[tr][i];if(a<best[s]&&a<bT){tau[k][s]=a;best[s]=a;lab[k][s]={r,tr,bi,ai:i,k};if(!marked.has(s)){marked.add(s);rideM.push(s)}if(dset.has(s))bT=a}}
+    if(i===p.stops.length-1)break;
+    const prev=tau[k-1][s];
+    if(prev<INF){const ready=prev+(k>1?xf:0);if(tr<0||ready<=p.trips[tr][i]){const t=earliest(p,i,ready);if(t>=0&&(tr<0||p.trips[t][i]<p.trips[tr][i])){tr=t;bi=i}}}
+   }
+  }
+  // walking transfers from stops reached by bus this round; one walk only (never walk-after-walk)
+  const C=new Map();
+  for(const s of rideM){const base=tau[k][s];for(const [j,w] of (XD.has(s)?[...S[s].fp,...XD.get(s)]:S[s].fp)){const a=base+w;if(a<best[j]&&a<bT&&(!C.has(j)||a<C.get(j).a))C.set(j,{a,s,w})}}
+  const froms=new Set([...C.values()].map(c=>c.s));
+  for(const [j,c] of C){if(froms.has(j)||c.a>=best[j])continue;tau[k][j]=c.a;best[j]=c.a;lab[k][j]={w:true,from:c.s,dur:c.w,k};marked.add(j);if(dset.has(j)&&c.a<bT)bT=c.a}
+  if(!marked.size)break;
+ }
+ const out=[];let prevBest=INF;
+ const sset=new Set(srcs);
+ for(let k=1;k<tau.length;k++){
+  let bd=-1,bt=INF;for(const d of dsts)if(tau[k][d]<bt){bt=tau[k][d];bd=d}
+  if(bd<0||bt>=prevBest)continue;prevBest=bt;
+  const legs=[];let s=bd,kk=k,g=0,ok=false;
+  while(g++<30){
+   const Lb=lab[kk][s];
+   if(!Lb){ok=sset.has(s);break}
+   if(Lb.w){legs.unshift({w:true,from:Lb.from,to:s,dur:Lb.dur});s=Lb.from;kk=Lb.k;if(kk===0){ok=sset.has(s);break}continue}
+   const p=NET.P[Lb.r];legs.unshift({r:Lb.r,tr:Lb.tr,bi:Lb.bi,ai:Lb.ai,from:p.stops[Lb.bi],to:s,dep:p.trips[Lb.tr][Lb.bi],arr:p.trips[Lb.tr][Lb.ai]});s=p.stops[Lb.bi];kk=Lb.k-1;
+  }
+  if(ok&&legs.some(l=>!l.w))out.push(fixWalks(legs));
+ }
+ return out;
+}
+function fixWalks(legs){ // give walking legs clock times
+ const rides=legs.filter(l=>!l.w);
+ for(let i=0;i<legs.length;i++){const l=legs[i];if(!l.w)continue;
+  const prevRide=legs.slice(0,i).reverse().find(x=>!x.w);
+  if(prevRide){l.dep=prevRide.arr;l.arr=l.dep+l.dur}else{const nx=legs.slice(i+1).find(x=>!x.w);l.arr=nx.dep;l.dep=l.arr-l.dur}}
+ return legs;
+}
+function summ(legs){let wait=0,ride=0,walk=0;const rs=legs.filter(l=>!l.w);legs.forEach(l=>{if(l.w)walk+=l.dur;else ride+=l.arr-l.dep});for(let i=1;i<legs.length;i++){const g=legs[i].dep-legs[i-1].arr;if(g>0&&!legs[i].w)wait+=g}return {legs,dep:legs[0].dep,arr:legs[legs.length-1].arr,n:rs.length,wait,ride,walk,bdep:rs[0].dep}}
+function options(A,B,t0,K,xf,limit,tEnd){
+ const out=new Map();let t=t0;
+ for(let it=0;it<limit*2+8&&t<=tEnd;it++){
+  const js=raptor(A,B,t,K,xf);if(!js.length)break;let md=Infinity;
+  for(const Lg of js){const key=Lg.map(l=>l.w?"w"+l.to:l.r+":"+l.tr+":"+l.bi+":"+l.ai).join("|");if(!out.has(key))out.set(key,summ(Lg));md=Math.min(md,Lg.find(l=>!l.w).dep)}
+  t=md+1;
+ }
+ let arr=[...out.values()].filter(o=>o.dep<=tEnd);
+ arr=arr.filter(o=>!arr.some(p=>p!==o&&p.dep>=o.dep&&p.arr<=o.arr&&p.n<=o.n&&(p.dep>o.dep||p.arr<o.arr||p.n<o.n)));
+ return arr.sort((x,y)=>x.dep-y.dep||x.arr-y.arr).slice(0,limit);
+}
+function lastDep(A,B,K,xf){
+ const key=[A.join(),B.join(),K,xf,NETKEY].join("|");if(memo.has(key))return memo.get(key);
+ let v=null;
+ for(const t0 of [23*60,21*60+30,20*60,18*60,15*60]){const js=raptor(A,B,t0,K,xf);if(js.length){let t=t0,last=null;for(let it=0;it<40;it++){const j=raptor(A,B,t,K,xf);if(!j.length)break;const d=Math.min(...j.map(x=>x.find(l=>!l.w).dep));last=d;t=d+1}v=last;break}}
+ memo.set(key,v);return v;
+}
+
+/* ---------- names ---------- */
+const sn=i=>{const s=S[i];return LANG==="ko"?s.nm:(s.n[LANG]||s.n.en||s.nm)};
+const snh=i=>{const s=S[i],n=sn(i);return esc(n)+(n!==s.nm?` <span class="ko">${esc(s.nm)}</span>`:"")};
+const gn=g=>{const G=GRP[g];return LANG==="ko"?G.key:(G.n[LANG]||G.n.en||G.key)};
+const JDESC={A:{ko:"정문→본관→학생생활관→교양동→정문",en:"Gate→Main Hall→Dorm→Liberal Arts→Gate",zh:"正门→主楼→宿舍→通识楼→正门",ja:"正門→本館→学生寮→教養棟→正門"},B:{ko:"정문→교양동→학생생활관→본관→정문",en:"Gate→Liberal Arts→Dorm→Main Hall→Gate",zh:"正门→通识楼→宿舍→主楼→正门",ja:"正門→教養棟→学生寮→本館→正門"}};
+const dirName=p=>p.loop?JDESC[p.no.slice(-1)][LANG]:T("dirTo",sn(p.dest));
+
+/* ---------- day ---------- */
+let DAY={t:"wd",label:"",tl:""};
+function dayType(){
+ const v=$("dtype").value;const ds=$("date").value;const [y,m,d]=ds.split("-").map(Number);const dt=new Date(y,(m||1)-1,d||1);
+ const hol=HOL.includes(ds);const auto=(dt.getDay()===0||dt.getDay()===6||hol)?"we":"wd";const t=v==="auto"?auto:v;
+ const tl=t==="we"?T("tWE"):T("tWD");const w=L().wdn[dt.getDay()];
+ $("dayinfo").textContent=T("dayinfo",m,d,w,hol,tl);
+ return {t,tl,label:`${ds}(${w})`};
+}
+function rebuild(){DAY=dayType();buildNet(DAY.t,$("jnu").value);return DAY}
+
+/* ---------- map ---------- */
+const PJ=(lat,lng)=>[(lng-126.12)*1136,(33.60-lat)*1360];
+const COAST=[[126.163,33.305],[126.185,33.345],[126.225,33.385],[126.255,33.418],[126.300,33.452],[126.335,33.470],[126.385,33.483],[126.440,33.500],[126.480,33.513],[126.530,33.521],[126.580,33.529],[126.630,33.543],[126.680,33.548],[126.740,33.558],[126.790,33.561],[126.840,33.541],[126.880,33.522],[126.910,33.495],[126.935,33.472],[126.950,33.455],[126.925,33.428],[126.895,33.392],[126.865,33.350],[126.840,33.312],[126.795,33.290],[126.740,33.272],[126.680,33.266],[126.625,33.247],[126.570,33.240],[126.510,33.238],[126.450,33.232],[126.410,33.240],[126.360,33.229],[126.320,33.222],[126.295,33.200],[126.260,33.208],[126.225,33.222],[126.190,33.255],[126.165,33.280]];
+function smooth(pts){const p=pts.map(([x,y])=>PJ(y,x)),n=p.length;let d=`M${p[0][0].toFixed(1)},${p[0][1].toFixed(1)}`;for(let i=0;i<n;i++){const p0=p[(i-1+n)%n],p1=p[i],p2=p[(i+1)%n],p3=p[(i+2)%n];const c1=[p1[0]+(p2[0]-p0[0])/6,p1[1]+(p2[1]-p0[1])/6],c2=[p2[0]-(p3[0]-p1[0])/6,p2[1]-(p3[1]-p1[1])/6];d+=`C${c1[0].toFixed(1)},${c1[1].toFixed(1)} ${c2[0].toFixed(1)},${c2[1].toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`}return d+"Z"}
+const COAST_D=smooth(COAST);
+const HALLA={ko:"한라산",en:"Hallasan",zh:"汉拿山",ja:"漢拏山"};
+let HL=[],ENDS=[],BASE="";
+const xy=i=>PJ(S[i].lat,S[i].lng);
+function baseLayer(){
+ if(BASE)return BASE;
+ const seen=new Set();let h="";
+ for(const r of ROUTES){const k=r.s.join(",");if(seen.has(k))continue;seen.add(k);let d="",lx=-99,ly=-99;r.s.forEach((s,i)=>{const [x,y]=xy(s);if(i&&Math.abs(x-lx)+Math.abs(y-ly)<4)return;d+=(d?"L":"M")+x.toFixed(0)+","+y.toFixed(0);lx=x;ly=y});h+=`<path class="rt" d="${d}"/>`}
+ return BASE=h;
+}
+function drawMap(){
+ const svg=$("map");const [hx,hy]=PJ(33.362,126.533);
+ let h=`<path class="coast" d="${COAST_D}"/>`;
+ [[210,120],[140,80],[70,40]].forEach(([rx,ry])=>h+=`<ellipse class="hill" cx="${hx}" cy="${hy}" rx="${rx}" ry="${ry}"/>`);
+ h+=`<text class="mt" x="${hx}" y="${hy+6}" text-anchor="middle">${HALLA[LANG]}</text>`+baseLayer();
+ const on=new Set();
+ for(const Lg of HL){
+  if(Lg.w){const [a,b]=xy(Lg.from),[c,d]=xy(Lg.to);h+=`<path class="wk" d="M${a},${b}L${c},${d}"/>`;continue}
+  const p=NET.P[Lg.r];h+=`<polyline class="hl" stroke="${TC(p.type)}" points="${p.stops.slice(Lg.bi,Lg.ai+1).map(s=>xy(s).map(v=>v.toFixed(1)).join(",")).join(" ")}"/>`;on.add(Lg.from);on.add(Lg.to)}
+ ENDS.forEach(s=>s>=0&&on.add(s));
+ const lbl=[];
+ for(const i of on){const [x,y]=xy(i);h+=`<circle class="st${ENDS.includes(i)?" a":""}" data-s="${i}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="10"><title>${esc(sn(i))}</title></circle>`;lbl.push(i)}
+ // label each place once
+ const done=new Set(),placed=[];
+ for(const i of lbl.sort((a,b)=>S[b].lat-S[a].lat)){const g=GOF[i];if(done.has(g))continue;done.add(g);const [x,y]=xy(i);const right=x<760;let ly=y-12;while(placed.some(([px,py])=>Math.abs(px-x)<220&&Math.abs(py-ly)<28))ly+=30;placed.push([x,ly]);h+=`<text class="lb" x="${(x+(right?15:-15)).toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${right?"start":"end"}">${esc(gn(g))}</text>`}
+ svg.innerHTML=h;
+}
+
+/* ---------- place search combobox ---------- */
+const SUG=$("sug");let sugEl=null,sugList=[],sugAt=-1;
+function chipNo(no,type){return `<span class="bn" style="background:${TC(type)}">${esc(no)}</span>`}
+function search(q){
+ const n=norm(q);const res=[];
+ GRP.forEach((g,i)=>{
+  if(!n||g.key.startsWith("수요응답형"))return;
+  let sc=99;
+  for(const k of g.keys){if(k===n)sc=Math.min(sc,0);else if(k.startsWith(n))sc=Math.min(sc,1);else if(k.includes(n))sc=Math.min(sc,2)}
+  if(sc>2&&/^[ㄱ-ㅎ]+$/.test(n)){if(g.cho.startsWith(n))sc=3;else if(g.cho.includes(n))sc=4}
+  if(sc<99)res.push([sc+(g.used?0:g.walkOnly?2:5),i]);
+ });
+ return res.sort((a,b)=>a[0]-b[0]||GRP[b[1]].nos.length-GRP[a[1]].nos.length||gn(a[1]).length-gn(b[1]).length).map(x=>x[1]);
+}
+function grpOf(el){const k=el.dataset.g;if(k!==undefined&&GRP[+k]&&el.value===gn(+k))return +k;if(!el.value.trim())return -1;const r=search(el.value);return r.length?r[0]:-1}
+function setGrp(el,g){if(g<0||g===undefined){el.value="";delete el.dataset.g;return}el.value=gn(g);el.dataset.g=g}
+function openSug(el){
+ sugEl=el;const cur=el.dataset.g!==undefined&&el.value===gn(+el.dataset.g);
+ sugList=cur?[]:search(el.value).slice(0,10);sugAt=sugList.length?0:-1;
+ if(cur||!el.value.trim()){SUG.hidden=true;return}
+ SUG.innerHTML=sugList.length?sugList.map((g,j)=>{const G=GRP[g];const n=gn(g);return `<li role="option" id="sg${j}" data-g="${g}" aria-selected="${j===sugAt}"><div><span>${esc(n)}</span><small>${n!==G.key?esc(G.key)+" · ":""}${G.used?esc(T("nStops",G.stops.length)):G.walkOnly?esc(T("walkOnly")):esc(T("noSvc"))}</small></div><span class="rs">${G.nos.slice(0,6).map(([no,ty])=>chipNo(no,ty)).join("")}</span></li>`}).join(""):`<li class="em">${esc(T("noMatch"))}</li>`;
+ const r=el.getBoundingClientRect();SUG.style.left=(r.left+scrollX)+"px";SUG.style.top=(r.bottom+scrollY+4)+"px";SUG.style.width=Math.max(r.width,300)+"px";
+ SUG.hidden=false;el.setAttribute("aria-expanded","true");el.setAttribute("aria-controls","sug");
+}
+function closeSug(){SUG.hidden=true;if(sugEl)sugEl.setAttribute("aria-expanded","false");sugEl=null}
+function hiSug(){[...SUG.children].forEach((li,j)=>li.setAttribute("aria-selected",String(j===sugAt)));const c=SUG.children[sugAt];if(c&&c.scrollIntoView)c.scrollIntoView({block:"nearest"})}
+function chooseSug(g){const el=sugEl;if(!el)return;setGrp(el,g);closeSug();el.dispatchEvent(new Event("stopchange",{bubbles:true}))}
+document.addEventListener("focusin",e=>{if(e.target.classList&&e.target.classList.contains("stopin")){e.target.select&&e.target.select()}});
+document.addEventListener("input",e=>{if(e.target.classList&&e.target.classList.contains("stopin")){delete e.target.dataset.g;openSug(e.target)}});
+document.addEventListener("keydown",e=>{
+ if(!e.target.classList||!e.target.classList.contains("stopin")||SUG.hidden)return;
+ if(e.key==="ArrowDown"){e.preventDefault();sugAt=Math.min(sugList.length-1,sugAt+1);hiSug()}
+ else if(e.key==="ArrowUp"){e.preventDefault();sugAt=Math.max(0,sugAt-1);hiSug()}
+ else if(e.key==="Enter"){if(sugAt>=0){e.preventDefault();chooseSug(sugList[sugAt])}}
+ else if(e.key==="Escape"){closeSug()}
+});
+SUG.addEventListener("mousedown",e=>e.preventDefault());
+SUG.addEventListener("click",e=>{const li=e.target.closest("li[data-g]");if(li)chooseSug(+li.dataset.g)});
+document.addEventListener("focusout",e=>{if(e.target===sugEl)setTimeout(()=>{if(document.activeElement!==sugEl)closeSug()},150)});
+addEventListener("resize",closeSug);
+
+/* ---------- route tab ---------- */
+let MODE="dep",CUR=[],SEL=0,RA=-1,RB=-1;
+const chip=p=>chipNo(p.no,p.type);
+function bar(o){const Tt=Math.max(1,o.arr-o.dep);let h="";o.legs.forEach((l,i)=>{if(i){const w=l.dep-o.legs[i-1].arr;if(w>0)h+=`<i class="w" style="width:${w/Tt*100}%"></i>`}h+=l.w?`<i class="f" style="width:${l.dur/Tt*100}%"></i>`:`<i style="width:${(l.arr-l.dep)/Tt*100}%;background:${TC(NET.P[l.r].type)}"></i>`});return `<div class="bar">${h}</div>`}
+function stepsHTML(o,noEnd){
+ let h="";const N=o.legs.length;let prevArr=null;
+ o.legs.forEach((l,i)=>{
+  if(l.w){h+=`<li class="xf"><span class="t">${fmt(l.dep)}</span><div>${T(GOF[l.from]===GOF[l.to]?"walkX":"walk",snh(l.to),dur(l.dur))}</div></li>`;prevArr=l.arr;return}
+  const p=NET.P[l.r],c=TC(p.type);
+  if(prevArr!==null&&l.dep-prevArr>0)h+=`<li class="xf"><span class="t"></span><div>${esc(T("xferAt",dur(l.dep-prevArr)))}</div></li>`;
+  h+=`<li style="--c:${c};--c2:${c}"><span class="t">${fmt(l.dep)}</span><div>${T("board",snh(l.from))}<div class="ride">${chip(p)} ${esc(T("rideInfo",tname(p.type),dirName(p),dur(l.arr-l.dep)))} · ${esc(T("nSt",l.ai-l.bi))}</div>${guide(l,p)}</div></li>`;
+  const lastRide=!o.legs.slice(i+1).some(x=>!x.w);
+  const ah=l.ai-1>l.bi?`<div class="ahint">${esc(T("aHint",sn(p.stops[l.ai-1]),l.ai-l.bi))}</div>`:"";
+  if(!(noEnd&&lastRide&&i===N-1))h+=`<li style="--c:${c}"><span class="t">${fmt(l.arr)}</span><div>${T("alight",snh(l.to))}<br>${ah}</div></li>`;
+  else h+=ah?`<li class="xf" style="--c:${c}"><span class="t"></span><div>${ah}</div></li>`:"";
+  prevArr=l.arr;
+ });
+ return h;
+}
+/* boarding guide: which side of the road, where the bus comes from and goes, mini map, road view link */
+const CMP={ko:["북","북동","동","남동","남","남서","서","북서"],en:["north","north-east","east","south-east","south","south-west","west","north-west"],zh:["北","东北","东","东南","南","西南","西","西北"],ja:["北","北東","東","南東","南","南西","西","北西"]};
+function guide(l,p){
+ const s=l.from,S0=S[s],g=GOF[s];
+ const m=i=>[(S[i].lng-S0.lng)*92900,-(S[i].lat-S0.lat)*111000];
+ const opp=GRP[g].stops.filter(x=>x!==s&&Math.hypot(...m(x))<400).sort((a,b)=>Math.hypot(...m(a))-Math.hypot(...m(b))).slice(0,2);
+ const next=p.stops[l.bi+1];let prev=l.bi>0?p.stops[l.bi-1]:-1;
+ if(prev>=0&&next!==undefined){const [a,b]=[(S[prev].lng-S0.lng)*92900,-(S[prev].lat-S0.lat)*111000],[c,e]=[(S[next].lng-S0.lng)*92900,-(S[next].lat-S0.lat)*111000];if((a*c+b*e)/((Math.hypot(a,b)*Math.hypot(c,e))||1)>.6)prev=-1}
+ const bx=t=>(t.match(/\[([^\]]+)\]\s*$/)||[])[1],bk=bx(S0.nm),bl=bx(sn(s)),br=bk?(LANG!=="ko"&&bl&&bl!==bk?bk+"] / ["+bl:bk):bl;
+ const cmp=i=>{const [x,y]=m(i);return CMP[LANG][Math.round((Math.atan2(x,-y)*180/Math.PI+360)%360/45)%8]};
+ const W=440,H=230,cx=220,cy=118,col=TC(p.type);
+ const od=opp.map(i=>Math.hypot(...m(i)));const k=Math.min(2.2,70/Math.max(25,...od,0));
+ const far=i=>{const [x,y]=m(i),d=Math.hypot(x,y)||1;const R=Math.min(Math.abs(x/d)>.01?190/Math.abs(x/d):1e9,Math.abs(y/d)>.01?95/Math.abs(y/d):1e9,140);return [cx+x/d*R,cy+y/d*R]};
+ const badge=(x,y,t,f)=>`<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="12" fill="${f}" stroke="var(--card)" stroke-width="2"/><text x="${x.toFixed(0)}" y="${(y+5).toFixed(0)}" text-anchor="middle" class="h" style="fill:#fff;stroke:none">${t}</text>`;
+ let sv=`<svg class="mg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(T("mHere"))}"><defs><marker id="ar${s}" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="${col}"/></marker></defs><text x="${W-12}" y="22" text-anchor="end" class="h">N ↑</text>`;
+ const A=prev>=0?far(prev):null,B=next!==undefined?far(next):null;
+ if(A)sv+=`<line x1="${A[0].toFixed(0)}" y1="${A[1].toFixed(0)}" x2="${cx}" y2="${cy}" stroke="${col}" stroke-width="6" stroke-linecap="round" opacity=".45"/>`;
+ if(B)sv+=`<line x1="${cx}" y1="${cy}" x2="${B[0].toFixed(0)}" y2="${B[1].toFixed(0)}" stroke="${col}" stroke-width="6" stroke-linecap="round" marker-end="url(#ar${s})"/>`;
+ for(const i of opp){const [x,y]=m(i),d=Math.hypot(x,y)||1;const X=cx+x*k,Y=cy+y*k;let lx=X+x/d*22,ly=Y+y/d*22+5;if(B&&Math.hypot(lx-B[0],ly-B[1])<60){lx=X;ly=Y+(Y<B[1]?-14:26)}
+  sv+=`<line x1="${(X-7).toFixed(0)}" y1="${(Y-7).toFixed(0)}" x2="${(X+7).toFixed(0)}" y2="${(Y+7).toFixed(0)}" stroke="light-dark(#b3261e,#ff8a80)" stroke-width="3"/><line x1="${(X-7).toFixed(0)}" y1="${(Y+7).toFixed(0)}" x2="${(X+7).toFixed(0)}" y2="${(Y-7).toFixed(0)}" stroke="light-dark(#b3261e,#ff8a80)" stroke-width="3"/><text x="${lx.toFixed(0)}" y="${ly.toFixed(0)}" text-anchor="${x>3?"start":x<-3?"end":"middle"}">${esc(T("mOpp"))}</text>`}
+ if(A)sv+=badge(A[0],A[1],"1","var(--mut)");
+ if(B)sv+=badge(B[0],B[1],"2",col);
+ sv+=`<circle cx="${cx}" cy="${cy}" r="11" fill="var(--acc)" stroke="var(--ink)" stroke-width="3"/><text x="${cx}" y="${cy+30}" text-anchor="middle" class="h">${esc(T("mHere"))}</text></svg>`;
+ const nm=encodeURIComponent(S0.nm),dm=i=>Math.round(Math.hypot(...m(i)));
+ return `<div class="guide"><p>${T("gHere",esc(sn(s)))}</p>`+
+  opp.map(i=>`<p class="no">✕ ${esc(T("gOpp2",sn(i),cmp(i),dm(i)))}</p>`).join("")+
+  (br&&opp.length?`<p>${esc(T("gSign",br))}</p>`:"")+
+  `<p>${esc(T("gHead",dirName(p)))}</p>`+(prev>=0?`<p>① ${esc(T("gFrom",sn(prev)))} · ${esc(cmp(prev))} ${dm(prev)}m</p>`:"")+(next!==undefined?`<p>② ${esc(T("gNext",sn(next)))} · ${esc(cmp(next))} ${dm(next)}m</p>`:"")+
+  sv+`<div class="lk"><a href="https://map.kakao.com/link/roadview/${S0.lat},${S0.lng}" target="_blank" rel="noopener">${esc(T("gRv"))}</a><a href="https://map.kakao.com/link/map/${nm},${S0.lat},${S0.lng}" target="_blank" rel="noopener">${esc(T("gKmap"))}</a><a href="https://www.google.com/maps/search/?api=1&amp;query=${S0.lat},${S0.lng}" target="_blank" rel="noopener">${esc(T("gGmap"))}</a></div></div>`;
+}
+/* open the same trip in Kakao Map / Naver Map directions (live arrivals, real walking paths) */
+function mapLinks(o){const a=o.legs[0].from,b=o.legs[o.legs.length-1].to;const nm=i=>S[i].nm.replace(/\(순환버스\)$/,"").replace(/[,\/]/g," ").trim();const A=S[a],B=S[b];
+ const k=`https://map.kakao.com/link/by/traffic/${encodeURIComponent(nm(a))},${A.lat},${A.lng}/${encodeURIComponent(nm(b))},${B.lat},${B.lng}`;
+ const n=`https://map.naver.com/p/directions/${A.lng},${A.lat},${encodeURIComponent(nm(a))},,/${B.lng},${B.lat},${encodeURIComponent(nm(b))},,/-/transit`;
+ return `<div class="mapl"><span>${esc(T("mapsNote"))}</span><a href="${k}" target="_blank" rel="noopener">${esc(T("inKakao"))}</a><a href="${n}" target="_blank" rel="noopener">${esc(T("inNaver"))}</a></div>`}
+const kn=i=>sn(i)+(LANG!=="ko"?` (${S[i].nm})`:"");
+function textOf(o){return o.legs.map(l=>{if(l.w)return T("copyWalk",kn(l.to),dur(l.dur));const p=NET.P[l.r];return T("copyLine",fmt(l.dep),kn(l.from),p.no,dirName(p),fmt(l.arr),kn(l.to))}).join("\n")}
+const stopsOfGrp=g=>GRP[g].stops;
+function runRoute(){
+ noteRecent();setTimeout(renderFav,0);
+ rebuild();save();
+ const a=grpOf($("from")),b=grpOf($("to")),K=+$("maxx").value,xf=+$("xfer").value,t=toMin($("time").value);
+ const box=$("opts");RA=a;RB=b;
+ if(a<0||b<0){box.innerHTML=`<p class="msg">${esc(T("noStop"))}</p>`;CUR=[];HL=[];ENDS=[];drawMap();$("detail").innerHTML="";$("rh").textContent=T("cands");return}
+ setGrp($("from"),a);setGrp($("to"),b);
+ if(a===b){box.innerHTML=`<p class="msg">${esc(T("same"))}</p>`;CUR=[];HL=[];ENDS=stopsOfGrp(a);drawMap();$("detail").innerHTML="";return}
+ const A=stopsOfGrp(a),B=stopsOfGrp(b);
+ if(MODE==="dep")CUR=options(A,B,t,K,xf,6,t+12*60);
+ else CUR=options(A,B,t-300,K,xf,40,t).filter(o=>o.arr<=t).sort((x,y)=>y.dep-x.dep||x.arr-y.arr).slice(0,5).sort((x,y)=>x.dep-y.dep);
+ $("rh").textContent=`${gn(a)} → ${gn(b)}`;
+ const nd=[a,b].filter(x=>!GRP[x].used&&!GRP[x].walkOnly),isl=g=>S[GRP[g].stops[0]].lat>33.8,ferry=isl(a)!==isl(b);
+ if(!CUR.length){box.innerHTML=`<p class="msg">${esc(ferry?T("ferry"):nd.length?T("noTT",nd.map(gn).join(", ")):T(MODE==="dep"?"noneDep":"noneArr"))}</p>`;HL=[];ENDS=[...A,...B];drawMap();$("detail").innerHTML="";return}
+ const fa=Math.min(...CUR.map(o=>o.arr)),fn=Math.min(...CUR.map(o=>o.n)),fd=Math.min(...CUR.map(o=>o.arr-o.dep));
+ CUR.forEach(o=>{o.tags=[];if(o.arr===fa)o.tags.push(T("tFast"));if(o.n===fn&&CUR.some(p=>p.n>fn))o.tags.push(T("tFew"));if(o.arr-o.dep===fd&&o.arr!==fa)o.tags.push(T("tShort"))});
+ SEL=MODE==="dep"?CUR.findIndex(o=>o.arr===fa):CUR.length-1;
+ box.innerHTML=CUR.map((o,i)=>`<button class="opt" data-i="${i}" aria-pressed="${i===SEL}"><div class="ot"><b>${fmt(o.dep)} → ${fmt(o.arr)}</b><span>${dur(o.arr-o.dep)}</span></div>${bar(o)}<div class="os">${o.legs.filter(l=>!l.w).map(l=>chip(NET.P[l.r])).join(" › ")}<span>· ${esc(o.n===1?T("direct"):T("xfers",o.n-1))}${o.wait?" · "+esc(T("xwait",dur(o.wait))):""}${o.walk?" · "+esc(T("walkS",dur(o.walk))):""}</span>${o.tags.map(x=>`<span class="tag">${esc(x)}</span>`).join("")}</div></button>`).join("");
+ showOpt();
+}
+function showOpt(){
+ const o=CUR[SEL];if(!o)return;const A=stopsOfGrp(RA),B=stopsOfGrp(RB);
+ document.querySelectorAll(".opt").forEach(el=>el.setAttribute("aria-pressed",String(+el.dataset.i===SEL)));
+ HL=o.legs;ENDS=[o.legs[0].from,o.legs[o.legs.length-1].to];drawMap();
+ const ld=lastDep(A,B,+$("maxx").value,+$("xfer").value);
+ const near=ld!==null&&ld-o.bdep<=45;
+ $("detail").innerHTML=`<div class="dh"><h3>${esc(T("depArr",fmt(o.dep),fmt(o.arr)))}</h3><div class="bt"><button id="share" class="kshare">${esc(T("share"))}</button><button id="copy">${esc(T("copy"))}</button></div></div>
+ <p class="last">${esc(T("basisLine",DAY.label,DAY.tl))} · ${esc(T("total",dur(o.arr-o.dep),dur(o.ride),o.wait?dur(o.wait):"",o.walk?dur(o.walk):""))}<br>${ld!==null?`${esc(T("lastBus"))} <b class="${near?"warn":""}">${fmt(ld)}</b>${near?" · "+esc(T("near")):""}`:""}</p>${mapLinks(o)}
+ <ol class="steps">${stepsHTML(o)}</ol><p class="note" id="cmsg" role="status" style="white-space:pre-line"></p>`;
+ $("copy").onclick=()=>copyText(T("copyHead",DAY.label,gn(RA),gn(RB))+"\n"+textOf(o),"cmsg");
+ $("share").onclick=()=>shareText(T("copyHead",DAY.label,gn(RA),gn(RB))+"\n"+textOf(o)+"\n\n"+T("viaApp")+"\n"+APPURL,"cmsg");
+}
+/* share: phone share sheet (KakaoTalk etc.) when allowed, otherwise copy for pasting into a chat */
+const APPURL="https://claude.ai/artifact/2PVtgPmNcbgTx4zKwN6yrt";
+function shareText(txt,id){const cp=()=>copyText(txt,id,"shared");
+ if(navigator.share&&(!navigator.canShare||navigator.canShare({text:txt}))){navigator.share({text:txt}).then(()=>{},e=>{if(!e||e.name!=="AbortError")cp()})}else cp()}
+function copyText(txt,id,ok){(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>$(id).textContent=T(ok||"copied"),()=>{$(id).textContent=T("copyFail")+"\n"+txt})}
+
+/* ---------- favourites, recent searches, quick times (kept only on this device) ---------- */
+Object.assign(I.ko,{favs:"즐겨찾기",recent:"최근 검색",favAdd:"★ 이 경로 즐겨찾기",favDel:"즐겨찾기에서 빼기",favEmpty:"자주 다니는 등하교·출퇴근 경로를 ★로 저장해 두면 여기서 바로 불러와요. 이 기기에만 저장돼요.",favName:"이름 (예: 등교, 출근)",quick:"빠른 시간",qNow:"지금 출발",qBy:t=>`${t}까지 도착`,qAt:t=>`${t} 출발`,rm:"지우기"});
+Object.assign(I.en,{favs:"Saved routes",recent:"Recent",favAdd:"★ Save this route",favDel:"Remove from saved",favEmpty:"Save your school or work commute with ★ to open it in one tap. Saved only on this device.",favName:"Name (e.g. School, Work)",quick:"Quick time",qNow:"Leave now",qBy:t=>`Arrive by ${t}`,qAt:t=>`Leave ${t}`,rm:"Remove"});
+Object.assign(I.zh,{favs:"收藏路线",recent:"最近搜索",favAdd:"★ 收藏此路线",favDel:"取消收藏",favEmpty:"用★保存上学或上下班路线，下次一键打开。只保存在本设备。",favName:"名称（如：上学、上班）",quick:"快速时间",qNow:"现在出发",qBy:t=>`${t}前到达`,qAt:t=>`${t}出发`,rm:"删除"});
+Object.assign(I.ja,{favs:"お気に入り",recent:"最近の検索",favAdd:"★ この経路を保存",favDel:"お気に入りから削除",favEmpty:"通学・通勤ルートを★で保存すると、ワンタップで開けます。この端末にのみ保存されます。",favName:"名前（例：通学、通勤）",quick:"クイック時刻",qNow:"今すぐ出発",qBy:t=>`${t}までに到着`,qAt:t=>`${t}出発`,rm:"削除"});
+let FAV=store.get("jbp-fav",[]),REC=store.get("jbp-rec",[]);
+const QT=[["now"],["arr","08:30"],["arr","09:00"],["dep","18:00"],["dep","22:00"]];
+const pairName=x=>{const a=gByKey(x.from),b=gByKey(x.to);return (a>=0?gn(a):x.from)+" → "+(b>=0?gn(b):x.to)};
+function renderFav(){
+ const a=grpOf($("from")),b=grpOf($("to"));const cur=a>=0&&b>=0?{from:GRP[a].key,to:GRP[b].key}:null;
+ const isFav=cur&&FAV.some(f=>f.from===cur.from&&f.to===cur.to);
+ const chipB=(x,i,kind)=>`<span class="fc"><button data-${kind}="${i}">${kind==="fav"?"★ ":""}${x.name?`<b>${esc(x.name)}</b> `:""}${esc(pairName(x))}${x.mode?` · ${esc(x.mode==="arr"?T("qBy",x.time):T("qAt",x.time))}`:""}</button>${kind==="fav"?`<button class="x" data-favdel="${i}" aria-label="${esc(T("favDel"))}">✕</button>`:""}</span>`;
+ $("favbox").innerHTML=`<div class="fh"><b>${esc(T("favs"))}</b>${cur?`<button id="favadd" ${isFav?"disabled":""}>${esc(T("favAdd"))}</button>`:""}</div>`+
+  (FAV.length?`<div class="fl">${FAV.map((f,i)=>chipB(f,i,"fav")).join("")}</div>`:`<p class="note">${esc(T("favEmpty"))}</p>`)+
+  (REC.length?`<div class="fh"><b>${esc(T("recent"))}</b></div><div class="fl">${REC.map((r,i)=>chipB(r,i,"rec")).join("")}</div>`:"");
+ $("qbox").innerHTML=QT.map(([m,t],i)=>`<button data-q="${i}" aria-pressed="${m!=="now"&&MODE===m&&$("time").value===t}">${esc(m==="now"?T("qNow"):m==="arr"?T("qBy",t):T("qAt",t))}</button>`).join("");
+}
+function openPair(x){const a=gByKey(x.from),b=gByKey(x.to);if(a<0||b<0)return;setGrp($("from"),a);setGrp($("to"),b);if(x.mode){setMode(x.mode);$("time").value=x.time}runRoute()}
+function noteRecent(){const a=grpOf($("from")),b=grpOf($("to"));if(a<0||b<0||a===b)return;const r={from:GRP[a].key,to:GRP[b].key};REC=[r,...REC.filter(x=>!(x.from===r.from&&x.to===r.to))].slice(0,5);store.set("jbp-rec",REC)}
+function wireFav(){
+ $("favbox").addEventListener("click",e=>{const t=e.target.closest("button");if(!t)return;
+  if(t.id==="favadd"){const a=grpOf($("from")),b=grpOf($("to"));if(a<0||b<0)return;const name=(prompt(T("favName"),"")||"").trim().slice(0,20);FAV.push({name,from:GRP[a].key,to:GRP[b].key,mode:MODE,time:$("time").value});store.set("jbp-fav",FAV);renderFav();return}
+  if(t.dataset.favdel!==undefined){FAV.splice(+t.dataset.favdel,1);store.set("jbp-fav",FAV);renderFav();return}
+  if(t.dataset.fav!==undefined)openPair(FAV[+t.dataset.fav]);else if(t.dataset.rec!==undefined)openPair(REC[+t.dataset.rec]);});
+ $("qbox").addEventListener("click",e=>{const t=e.target.closest("button[data-q]");if(!t)return;const [m,tm]=QT[+t.dataset.q];
+  if(m==="now"){const n=new Date();$("date").value=ymd(n);$("date").dispatchEvent(new Event("change",{bubbles:true}));setMode("dep");$("time").value=String(n.getHours()).padStart(2,"0")+":"+String(n.getMinutes()).padStart(2,"0")}
+  else{setMode(m);$("time").value=tm}
+  if(grpOf($("from"))>=0&&grpOf($("to"))>=0)runRoute();else renderFav()});
+}
+/* ---------- plan tab ---------- */
+let PLAN=store.get("jbp-plan4",{start:"제주국제공항",time:"09:00",items:[{key:"동문시장",stay:90},{key:"제주대학교",stay:120}]});
+const gByKey=k=>{const n=String(k||"").replace(/\s+/g,"");if(!n)return -1;const i=GRP.findIndex(g=>g.nk===n);if(i>=0)return i;const r=search(k);return r.length?r[0]:-1};
+function renderItems(){
+ $("pitems").innerHTML=PLAN.items.map((it,i)=>{const g=gByKey(it.key);return `<div class="pl"><input id="pi-s${i}" class="stopin" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list" value="${g>=0?esc(gn(g)):esc(it.text||it.key||"")}" ${g>=0?`data-g="${g}"`:""} placeholder="${esc(T("ph"))}" aria-label="${esc(T("place",i+1))}" data-i="${i}"><input id="pi-m${i}" type="number" min="0" step="10" value="${+it.stay||0}" aria-label="${esc(T("stayMin"))}" data-i="${i}" data-f="stay"><div class="ib"><button data-up="${i}" aria-label="${esc(T("up"))}">↑</button><button data-del="${i}" aria-label="${esc(T("del"))}">✕</button></div></div>`}).join("");
+}
+function syncItems(){PLAN.items.forEach((it,i)=>{const el=$("pi-s"+i);if(!el)return;const g=grpOf(el);it.key=g>=0&&el.value.trim()?GRP[g].key:el.value.trim();it.text=el.value})}
+function runPlan(){
+ rebuild();syncItems();
+ const ps=grpOf($("pstart"));PLAN.start=ps>=0?GRP[ps].key:"";PLAN.time=$("ptime").value;save();
+ const K=+$("maxx").value,xf=+$("xfer").value;let prev=ps,t=toMin(PLAN.time);
+ if(prev<0){$("psum").innerHTML=`<p class="msg">${esc(T("noStop"))}</p>`;$("detail").innerHTML="";return}
+ setGrp($("pstart"),prev);
+ const out=[];
+ for(const it of PLAN.items){
+  const g=gByKey(it.key);const stay=Math.max(0,+it.stay||0);
+  if(g<0){const tx=String(it.text||it.key||"").trim();if(!tx)continue;out.push({err:T("notFound",tx)});break}
+  if(g===prev){out.push({same:g,t,stay});t+=stay;continue}
+  const os=options(stopsOfGrp(prev),stopsOfGrp(g),t,K,xf,4,t+10*60);
+  if(!os.length){out.push({none:true,from:prev,to:g,t});break}
+  const o=os.reduce((p,q)=>(q.arr<p.arr||(q.arr===p.arr&&q.n<p.n))?q:p);
+  out.push({o,from:prev,to:g,t,stay,last:lastDep(stopsOfGrp(prev),stopsOfGrp(g),K,xf)});t=o.arr+stay;prev=g;
+ }
+ renderItems();
+ HL=out.filter(x=>x.o).flatMap(x=>x.o.legs);const f=out.find(x=>x.o),l=[...out].reverse().find(x=>x.o);ENDS=f?[f.o.legs[0].from,l.o.legs[l.o.legs.length-1].to]:[];drawMap();
+ let h="",ride=0,wait=0,warns=0;const txt=[];
+ h+=`<li style="--c:var(--acc)"><span class="t">${fmt(toMin(PLAN.time))}</span><div>${T("startFrom",esc(gn(ps)))}</div></li>`;
+ for(const x of out){
+  if(x.err){h+=`<li><span class="t"></span><div class="warn">${esc(x.err)}</div></li>`;warns++;break}
+  if(x.none){h+=`<li><span class="t">${fmt(x.t)}</span><div class="warn">${esc(T("noBus",gn(x.from),gn(x.to)))}</div></li>`;warns++;break}
+  if(x.same!==undefined){h+=`<li><span class="t">${fmt(x.t)}</span><div>${esc(T("stayAt",gn(x.same),dur(x.stay)))}</div></li>`;continue}
+  const o=x.o;ride+=o.ride;wait+=o.wait+Math.max(0,o.dep-x.t);
+  if(o.dep-x.t>0)h+=`<li class="xf"><span class="t"></span><div>${esc(T("waitBus",dur(o.dep-x.t)))}</div></li>`;
+  h+=stepsHTML(o,true);h+=`<li class="xf"><span class="t"></span><div>${mapLinks(o)}</div></li>`;
+  const near=x.last!==null&&x.last-o.bdep<=45;if(near)warns++;
+  h+=`<li style="--c:var(--acc)"><span class="t">${fmt(o.arr)}</span><div>${T("arrive",snh(o.legs[o.legs.length-1].to))}${x.stay?esc(T("stayUntil",dur(x.stay),fmt(o.arr+x.stay))):""}<div class="last">${esc(T("lastLeg"))} <span class="${near?"warn":""}">${x.last!==null?fmt(x.last):"-"}</span>${near?" · "+esc(T("near")):""}</div></div></li>`;
+  txt.push(textOf(o));
+ }
+ const ok=out.filter(x=>x.o);const end=ok.length?ok[ok.length-1].o.arr:null;
+ $("psum").innerHTML=ok.length?`<h2>${esc(T("summary"))}</h2><div class="os" style="font-size:16px;color:var(--ink)">${esc(T("sumLine",ok.reduce((s,x)=>s+x.o.n,0),dur(ride),dur(wait)))}${warns?` · <span class="warn">${esc(T("check",warns))}</span>`:""}</div>`:"";
+ $("detail").innerHTML=`<div class="dh"><h3>${esc(T("planTitle"))}${end!==null?esc(T("lastArr",fmt(end))):""}</h3>${ok.length?`<div class="bt"><button id="pshare" class="kshare">${esc(T("share"))}</button><button id="pcopy">${esc(T("copy"))}</button></div>`:""}</div><p class="last">${esc(T("basisLine",DAY.label,DAY.tl))}</p><ol class="steps">${h}</ol><p class="note" id="pmsg" role="status" style="white-space:pre-line"></p>`;
+ if(ok.length){$("pcopy").onclick=()=>copyText(T("planHead",DAY.label)+"\n"+txt.join("\n"),"pmsg");
+  $("pshare").onclick=()=>shareText(T("planHead",DAY.label)+"\n"+txt.join("\n")+"\n\n"+T("viaApp")+"\n"+APPURL,"pmsg")}
+}
+
+/* ---------- stop tab ---------- */
+function runStop(){
+ rebuild();save();
+ const g=grpOf($("sname")),t=toMin($("stime").value);
+ if(g<0){$("detail").innerHTML=`<p class="msg">${esc(T("noStop"))}</p>`;return}
+ setGrp($("sname"),g);HL=[];ENDS=stopsOfGrp(g);drawMap();
+ let h=`<div class="dh"><h3>${esc(T("ttTitle",gn(g)))}</h3></div><p class="last">${esc(DAY.label)} · ${esc(DAY.tl)} · ${esc(T("ttNote",fmt(t)))}</p>`,any=false;
+ for(const s of stopsOfGrp(g)){
+  const m=new Map();
+  for(const [r,i] of NET.sr[s]){const p=NET.P[r];const k=p.no+"|"+p.dest;if(!m.has(k))m.set(k,{p,times:[]});for(const tr of p.trips)m.get(k).times.push(tr[i])}
+  if(!m.size)continue;any=true;
+  h+=`<h5>${snh(s)}</h5>`;
+  h+=[...m.values()].sort((a,b)=>a.p.no.localeCompare(b.p.no,"ko",{numeric:true})).map(x=>{const ts=[...new Set(x.times)].sort((a,b)=>a-b);const nx=ts.findIndex(v=>v>=t);return `<div class="tt"><h4>${chip(x.p)} ${esc(dirName(x.p))} <span>${esc(T("runs",ts.length,fmt(ts[0]),fmt(ts[ts.length-1])))}</span></h4><div class="tms">${ts.map((v,j)=>`<span class="${j===nx?"n":v<t?"p":""}">${fmt(v)}</span>`).join("")}</div></div>`}).join("");
+ }
+ if(!any)h+=`<p class="msg">${esc(T("noDep"))}</p>`;
+ $("detail").innerHTML=h;
+}
+
+/* ---------- language ---------- */
+function applyLang(){
+ if(RAW)setTimeout(renderFav,0);
+ document.documentElement.lang=LANG==="zh"?"zh-Hans":LANG;
+ document.querySelectorAll("[data-t]").forEach(el=>el.textContent=T(el.dataset.t));
+ document.querySelectorAll("[data-ta]").forEach(el=>el.setAttribute("aria-label",T(el.dataset.ta)));
+ document.querySelectorAll(".stopin").forEach(el=>{el.placeholder=T("ph");const g=el.dataset.g;if(g!==undefined&&GRP[+g])el.value=gn(+g)});
+ [...$("xfer").options].forEach(o=>o.textContent=T("min",+o.value));
+ [...$("maxx").options].forEach(o=>o.textContent=T("nx",+o.value));
+ $("timelab").textContent=T(MODE==="dep"?"labDep":"labArr");
+ $("map").setAttribute("aria-label",T("cap"));
+ if(RAW)$("srcnote").textContent=T("src",RAW.made,GRP.filter(g=>g.used||g.walkOnly).length+"",new Set(RAW.routes.map(r=>r.no)).size+2+"");
+}
+
+/* ---------- tabs, save, events ---------- */
+let TAB="route";
+function setTab(t,run){TAB=t;["route","plan","stop"].forEach(k=>{$("t-"+k).setAttribute("aria-selected",String(k===t));$("p-"+k).hidden=k!==t});try{history.replaceState(null,"","#"+t)}catch(e){}closeSug();if(run)runTab()}
+function runTab(){if(TAB==="route")runRoute();else if(TAB==="plan")runPlan();else runStop()}
+const keyOf=el=>{const g=grpOf(el);return g>=0&&el.value.trim()?GRP[g].key:""};
+function save(){store.set("jbp4",{lang:LANG,from:keyOf($("from")),to:keyOf($("to")),time:$("time").value,mode:MODE,dtype:$("dtype").value,xfer:$("xfer").value,maxx:$("maxx").value,jnu:$("jnu").value,sname:keyOf($("sname")),stime:$("stime").value});store.set("jbp-plan4",PLAN)}
+function setMode(m){MODE=m;if(RAW)setTimeout(renderFav,0);$("m-dep").setAttribute("aria-pressed",String(m==="dep"));$("m-arr").setAttribute("aria-pressed",String(m==="arr"));$("timelab").textContent=T(m==="dep"?"labDep":"labArr")}
+
+function wire(){
+ wireFav();
+ $("shareapp").onclick=()=>shareText(T("title")+"\n"+T("appPitch")+"\n"+APPURL,"hmsg");
+ $("t-route").onclick=()=>setTab("route",true);$("t-plan").onclick=()=>setTab("plan",true);$("t-stop").onclick=()=>setTab("stop",true);
+ $("go").onclick=runRoute;$("pgo").onclick=runPlan;$("sgo").onclick=runStop;
+ $("swap").onclick=()=>{const a=grpOf($("from")),b=grpOf($("to"));setGrp($("from"),b);setGrp($("to"),a);runRoute()};
+ $("m-dep").onclick=()=>{setMode("dep");runRoute()};$("m-arr").onclick=()=>{setMode("arr");runRoute()};
+ ["date","dtype","xfer","maxx","jnu"].forEach(id=>$(id).addEventListener("change",()=>runTab()));
+ $("lang").addEventListener("change",()=>{if(TAB==="plan")syncItems();LANG=$("lang").value;applyLang();renderItems();runTab()});
+ document.addEventListener("stopchange",e=>{const id=e.target.id;if(id==="from"||id==="to"){if(grpOf($("from"))>=0&&grpOf($("to"))>=0)runRoute()}else if(id==="sname")runStop();else if(e.target.dataset.i!==undefined){syncItems();save()}});
+ $("time").addEventListener("keydown",e=>{if(e.key==="Enter")runRoute()});
+ $("opts").addEventListener("click",e=>{const b=e.target.closest(".opt");if(!b)return;SEL=+b.dataset.i;showOpt()});
+ $("pitems").addEventListener("input",e=>{const el=e.target;if(el.dataset.f==="stay"){PLAN.items[+el.dataset.i].stay=+el.value;save()}});
+ $("pitems").addEventListener("click",e=>{const u=e.target.closest("[data-up]"),d=e.target.closest("[data-del]");if(!u&&!d)return;syncItems();if(u){const i=+u.dataset.up;if(i>0)[PLAN.items[i-1],PLAN.items[i]]=[PLAN.items[i],PLAN.items[i-1]]}if(d)PLAN.items.splice(+d.dataset.del,1);renderItems();save()});
+ $("padd").onclick=()=>{syncItems();PLAN.items.push({key:"",stay:60});renderItems();$("pi-s"+(PLAN.items.length-1)).focus()};
+ $("map").addEventListener("click",e=>{const c=e.target.closest("circle[data-s]");const pk=$("pick");if(!c){pk.style.display="none";return}const i=+c.dataset.s;
+  pk.innerHTML=`<b>${snh(i)}</b><button data-a="from">${esc(T("pickFrom"))}</button><button data-a="to">${esc(T("pickTo"))}</button><button data-a="stop">${esc(T("pickTT"))}</button><button data-a="x" aria-label="${esc(T("close"))}">✕</button>`;pk.style.display="flex";pk.dataset.s=i});
+ $("pick").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const pk=$("pick"),g=GOF[+pk.dataset.s],a=b.dataset.a;pk.style.display="none";
+  if(a==="from"||a==="to"){setGrp($(a),g);setTab("route",true)}else if(a==="stop"){setGrp($("sname"),g);setTab("stop",true)}});
+}
+
+/* ---------- boot ---------- */
+const st=store.get("jbp4",{});
+const nl=(navigator.language||"ko").slice(0,2);
+LANG=I[st.lang]?st.lang:(I[nl]?nl:"ko");$("lang").value=LANG;
+const tm=new Date();tm.setDate(tm.getDate()+1);$("date").value=ymd(tm);
+if(st.time)$("time").value=st.time;if(st.dtype)$("dtype").value=st.dtype;if(st.xfer)$("xfer").value=st.xfer;if(st.maxx)$("maxx").value=st.maxx;if(st.stime)$("stime").value=st.stime;if(typeof st.jnu==="string")$("jnu").value=st.jnu;
+setMode(st.mode==="arr"?"arr":"dep");applyLang();$("load").textContent=T("loading");
+async function load(){
+ const res=await fetch("data.json");if(!res.ok)throw new Error(res.status);
+ const total=+res.headers.get("Content-Length")||0;const rd=res.body&&res.body.getReader?res.body.getReader():null;
+ if(!rd)return res.json();
+ const parts=[];let got=0;
+ for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;$("load").textContent=`${T("loading")} ${(got/1048576).toFixed(1)} MB${total?" / "+(total/1048576).toFixed(1)+" MB":""}`}
+ const buf=new Uint8Array(got);let o=0;for(const p of parts){buf.set(p,o);o+=p.length}
+ return JSON.parse(new TextDecoder().decode(buf));
+}
+load().then(d=>{
+ RAW=d;prepare();wire();applyLang();
+ const put=(id,key,def)=>{let g=gByKey(key);if(g<0)g=gByKey(def);setGrp($(id),g)};
+ put("from",st.from,"제주국제공항");put("to",st.to,"제주대학교");put("sname",st.sname,"제주국제공항");put("pstart",PLAN.start,"제주국제공항");
+ renderItems();$("load").hidden=true;
+ const h0=location.hash.slice(1);setTab(["route","plan","stop"].includes(h0)?h0:"route",true);
+}).catch(e=>{$("load").textContent=T("loadFail");console.error(e)});
+}
+</script>
+</body>
+</html>
